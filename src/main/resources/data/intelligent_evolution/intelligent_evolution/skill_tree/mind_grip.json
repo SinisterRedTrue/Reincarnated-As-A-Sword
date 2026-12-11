@@ -1,0 +1,15 @@
+{
+  "type": "passive",
+  "x": 2,
+  "y": -4,
+  "branch": "core",
+  "parents": [
+    "intelligent_evolution:mana_well"
+  ],
+  "required_stage": 1,
+  "cost": 1,
+  "stats": {
+    "max_telekinesis": 20,
+    "telekinetic_strength": 0.1
+  }
+}

@@ -27,7 +27,6 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -47,6 +46,12 @@ public final class SwordCombat {
     /** Players within this distance of a hit receive {@link HitConfirmedPayload} (impact frames need 24 + line of sight). */
     public static final double HIT_EVENT_RANGE = 64.0;
 
+    /**
+     * A move longer than this in one tick is a teleport, not a swing: the sweep starts from the new position instead
+     * of cutting through everything in between. Lunges and dashes stay far below it (about 3 blocks per tick).
+     */
+    public static final double MAX_SWEEP_STEP = 8.0;
+
     /** Max blade travel between sweep samples (blocks); below the blade's half width so samples overlap. */
     private static final double SAMPLE_SPACING = 0.18;
 
@@ -57,6 +62,9 @@ public final class SwordCombat {
         @Nullable Vec3 lastPos;
         int hitsLanded;
         int hitsByAny;
+        /** {@code /ie anim play}: the running motion is a preview (no hits, no ability hooks); loops if {@link #loopId} is set. */
+        boolean preview;
+        @Nullable ResourceLocation loopId;
 
         /** Hits from any source (melee, projectiles, abilities), for tests and the capture script. */
         public int hitsByAny() {
@@ -98,10 +106,14 @@ public final class SwordCombat {
             return;
         }
 
-        Vec3 prevPos = s.lastPos != null ? s.lastPos : player.position();
+        if (s.loopId != null && !m.active()) startPreview(player, s.loopId, true);
+        Vec3 prevPos = s.lastPos != null && s.lastPos.distanceToSqr(player.position()) < MAX_SWEEP_STEP * MAX_SWEEP_STEP
+                ? s.lastPos : player.position();
         s.lastPos = player.position();
         AttackStateMachine.Started started = m.tick(rules(player));
         if (started != null) {
+            s.preview = false; // a real attack replaces any preview
+            s.loopId = null;
             s.hitThisSwing.clear();
             onStarted(player, started);
             return; // tick 0: the blade has not moved yet
@@ -113,6 +125,7 @@ public final class SwordCombat {
             player.serverLevel().playSound(player, player.getX(), player.getY(), player.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
                     SoundSource.PLAYERS, 0.8f, 1.1f + player.getRandom().nextFloat() * 0.2f);
         }
+        if (s.preview) return;
         if (def.inHitWindow(t)) {
             for (LivingEntity target : sweep(player, def, t - 1, t, prevPos, player.position(), m.yaw(), m.pitch(), s.hitThisSwing)) {
                 s.hitThisSwing.add(target.getId());
@@ -135,6 +148,36 @@ public final class SwordCombat {
         s.lastPos = player.position();
         onStarted(player, new AttackStateMachine.Started(attackId, def, yaw, pitch));
         return true;
+    }
+
+    /**
+     * {@code /ie anim play}: plays any sword motion as a preview (no damage, no ability effects), optionally looping
+     * until {@link #stopPreview}. Returns false for an unknown attack id.
+     */
+    public static boolean startPreview(ServerPlayer player, ResourceLocation attackId, boolean loop) {
+        if (!SwordFormService.isSword(player)) return false;
+        if (!startAbilityMotion(player, attackId, player.getYRot(), player.getXRot())) return false;
+        State s = state(player);
+        s.preview = true;
+        s.loopId = loop ? attackId : null;
+        return true;
+    }
+
+    public static void stopPreview(ServerPlayer player) {
+        State s = state(player);
+        s.loopId = null;
+        if (s.preview) interrupt(player);
+    }
+
+    /** Stops the running attack now (teleport, dimension change, logout, preview stop) and tells the clients. */
+    public static void interrupt(ServerPlayer player) {
+        if (!player.hasData(IEAttachments.COMBAT)) return;
+        State s = state(player);
+        if (s.machine.active()) broadcast(player, null, 0, 0);
+        s.machine.cancel();
+        s.lastPos = null;
+        s.preview = false;
+        s.loopId = null;
     }
 
     /** True if no attack runs or the running one has reached its cancel point (abilities may interrupt it). */
@@ -181,13 +224,9 @@ public final class SwordCombat {
     /** Sends the attack state to the attacker and to players close enough to see it. Empty id = stopped. */
     private static void broadcast(ServerPlayer player, @Nullable ResourceLocation id, float yaw, float pitch) {
         AttackStatePayload payload = new AttackStatePayload(player.getId(), Optional.ofNullable(id), yaw, pitch);
-        double range = player.server.getPlayerList().getViewDistance() * 16.0;
-        for (ServerPlayer p : player.serverLevel().players()) {
-            if ((p == player || p.distanceToSqr(player) < range * range)
-                    && p.connection != null && p.connection.hasChannel(AttackStatePayload.TYPE)) {
-                PacketDistributor.sendToPlayer(p, payload);
-            }
-        }
+        ServerLevel level = player.serverLevel();
+        com.intelligentevolution.network.IENet.sendNear(level, player.position(), com.intelligentevolution.network.IENet.viewRange(level),
+                payload, player);
     }
 
     /**
@@ -313,13 +352,9 @@ public final class SwordCombat {
 
     /** Sends the hit to players near it (and always to the two involved), so feedback appears only on real hits. */
     private static void broadcastHit(ServerLevel level, HitConfirmedPayload payload, ServerPlayer attacker, LivingEntity target) {
-        for (ServerPlayer p : level.players()) {
-            boolean involved = p == attacker || p == target;
-            if ((involved || p.distanceToSqr(payload.pos()) < HIT_EVENT_RANGE * HIT_EVENT_RANGE)
-                    && p.connection != null && p.connection.hasChannel(HitConfirmedPayload.TYPE)) {
-                PacketDistributor.sendToPlayer(p, payload);
-            }
-        }
+        com.intelligentevolution.network.IENet.sendNear(level, payload.pos(),
+                Math.min(HIT_EVENT_RANGE, com.intelligentevolution.network.IENet.viewRange(level)), payload,
+                attacker, target instanceof ServerPlayer victim ? victim : null);
     }
 
     private SwordCombat() {}

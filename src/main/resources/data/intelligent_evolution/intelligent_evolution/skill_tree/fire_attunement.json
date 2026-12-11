@@ -1,0 +1,14 @@
+{
+  "type": "passive",
+  "x": -5,
+  "y": -4,
+  "branch": "fire",
+  "parents": [
+    "intelligent_evolution:flame_blade"
+  ],
+  "required_stage": 1,
+  "cost": 1,
+  "stats": {
+    "fire_affinity": 0.1
+  }
+}

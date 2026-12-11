@@ -60,6 +60,7 @@ public final class VfxLibrary {
         FACTORIES.put(VfxIds.THUNDER_AFTERIMAGE, AbilityVfx::thunderAfterimage);
         FACTORIES.put(VfxIds.CRYSTAL, CrystalVfx::preview);
         FACTORIES.put(VfxIds.CRYSTAL_ABSORBED, CrystalVfx::absorbed);
+        FACTORIES.put(VfxIds.EVOLUTION, EvolutionVfx::evolution);
     }
 
     public static void play(VfxEventPayload p) {

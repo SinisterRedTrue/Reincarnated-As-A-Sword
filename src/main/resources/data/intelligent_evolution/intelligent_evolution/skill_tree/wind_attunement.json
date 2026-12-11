@@ -1,0 +1,14 @@
+{
+  "type": "passive",
+  "x": -9,
+  "y": -4,
+  "branch": "wind",
+  "parents": [
+    "intelligent_evolution:air_slash"
+  ],
+  "required_stage": 1,
+  "cost": 1,
+  "stats": {
+    "wind_affinity": 0.1
+  }
+}

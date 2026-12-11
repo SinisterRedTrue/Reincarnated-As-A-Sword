@@ -1,0 +1,10 @@
+{
+  "type": "skill",
+  "skill": "intelligent_evolution:thunder_acceleration",
+  "x": 5,
+  "y": -2,
+  "branch": "lightning",
+  "parents": [
+    "intelligent_evolution:awakened"
+  ]
+}

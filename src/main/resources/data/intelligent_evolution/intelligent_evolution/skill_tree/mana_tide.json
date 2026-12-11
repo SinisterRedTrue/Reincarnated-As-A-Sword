@@ -1,0 +1,16 @@
+{
+  "type": "passive",
+  "x": 2,
+  "y": -8,
+  "branch": "core",
+  "parents": [
+    "intelligent_evolution:mana_infused",
+    "intelligent_evolution:mind_grip"
+  ],
+  "required_stage": 2,
+  "cost": 2,
+  "stats": {
+    "max_mana": 30,
+    "mana_regen": 0.5
+  }
+}

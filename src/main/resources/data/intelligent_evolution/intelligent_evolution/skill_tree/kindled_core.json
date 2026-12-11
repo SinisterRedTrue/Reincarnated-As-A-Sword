@@ -1,0 +1,15 @@
+{
+  "type": "passive",
+  "x": -5,
+  "y": -8,
+  "branch": "fire",
+  "parents": [
+    "intelligent_evolution:fire_attunement"
+  ],
+  "required_stage": 2,
+  "cost": 2,
+  "stats": {
+    "fire_affinity": 0.15,
+    "magic_power": 0.05
+  }
+}

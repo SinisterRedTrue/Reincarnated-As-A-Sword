@@ -1,9 +1,9 @@
 # Development Progress
-_Last updated: 2026-12-10 by Claude (Phase 10 session)_
+_Last updated: 2026-12-11 by Claude (Evolution + skill tree session)_
 
 Read `docs/PROTOTYPE_PLAN.md` first. Verified library facts are in `docs/VEIL_NOTES.md` and `DEPENDENCIES.md`.
 
-## Current phase: P11 — Multiplayer hardening (**in progress**: survey done, no code yet). P10 done and approved.
+## Current phase: **Evolution + skill tree done and approved** (first post-prototype phase, 2026-12-11). Next: the user picks the next phase. Design: `docs/superpowers/specs/2026-12-11-evolution-skill-tree-design.md`. Prototype P0–P12 done and approved 2026-12-11.
 
 ## How to build and run
 Open a **new** terminal (so `JAVA_HOME` is set), then from `intelligent-evolution/`:
@@ -12,7 +12,9 @@ gradlew build                 # compile + jar
 gradlew runClient             # dev client (offline user "Dev")
 gradlew runGameTestServer     # headless dedicated-server dist, runs all GameTests, exits
 gradlew runCaptureClient      # scripted visual check: own world in run-capture/, screenshots + results.txt, quits
-gradlew runServer             # dedicated server — needs run/eula.txt set to true by you first
+gradlew runServer             # dedicated server in run/ (EULA accepted by the project owner 2026-12-11)
+bash tools/mp-test.sh         # P11: dedicated server + two scripted clients (DevA, DevB), results in run-mp-a/b
+LATENCY_MS=120 bash tools/mp-test.sh   # same, clients join through a local delay proxy (tools/mp/latency_proxy.py)
 ```
 
 ## Completed
@@ -142,22 +144,42 @@ gradlew runServer             # dedicated server — needs run/eula.txt set to t
 - [P10] GameTests, all 56 pass (10 new: source loading and matching incl. tags and charged creepers, seeded reward rolls ≈35% and reproducible, learn + equip then skill XP, potency scaling, passive not equipped, skill/sword levelling, farm guard halving and window pruning, natural kill drops a claimed crystal while spawner/trial-spawner kills, non-sword kills and bred mobs give nothing, end-to-end absorption with CLAIMED/TOO_FAR/GONE, interruption by moving away and by releasing, ledger refusing a saved copy after absorption, Poison Resistance, payload round trip). They run on the dedicated-server dist. Capture: 101/101 PASS — husk killed by the sword drops a claimed crystal, three rarities with effects and prompt, holding use absorbs (no thrust), Flame Blade learned, sword reaches level 2, the other two crystals stay.
 - [P10] **In-game check and feedback checkpoint 3 (full prototype loop), 2026-12-10: user approved** ("All checks pass"; no tuning requested).
 
+- [P11] `network/IENet`: every server → client packet goes through it. **Who sees it:** same level, within range (VFX 96, hits 64, attack state = view distance; never below 2 chunks) **and** inside the chunks that client has loaded (`ChunkTrackingView`), so players outside render distance get no effect, hit or attack events; the owner and the players involved in a hit always get theirs. Channel check in one place. Optional byte accounting per player and payload (`/ie net stats start|stop|show`).
+- [P11] Client → server payloads are rate limited per player (token buckets: attacks and crystal starts 8 burst / 10 per s, abilities 6 / 7 per s); floods are dropped silently and counted. The unauthenticated dev animation payloads (`dev_anim_request/play`, any client could make the server broadcast) are removed; protocol version 2.
+- [P11] Interrupts (`sword/SwordInterrupts`): a teleport event (commands, pearls, chorus, mods that fire it), a dimension change or logout stops the running attack (stop broadcast), Thunder Acceleration (no discharge), a pending Air Slash, the burning trail and crystal absorption. Guards for moves without an event: a sweep never spans more than 8 blocks in a tick, and a dash that changes level or jumps more than 8 blocks ends without discharge. Flame Blade (a buff) keeps running. Death and `/ie revert` were already handled by the per-tick checks; now tested.
+- [P11] `/ie anim play <motion> [loop]` / `/ie anim stop`: any sword motion from the attack registry as a preview on yourself (no hits, no ability effects); other players see it like an attack. The plan's §6 command set is now complete. P0 smoke-test keys (F6–F9) only exist in a dev environment (`FMLEnvironment.production` false); F9 plays the arm raise locally.
+- [P11] Packet budget (GameTest, 10 swords fighting for 10 s, everyone light-attacking ~1.7/s and casting Air Slash every 4 s, plus a dash and a Flame Blade): **≈4.0 KB/s per player**, uncompressed, every player in view of every event (attack state ≈80 B, VFX event ≈130 B, hit ≈77 B each; resource and SwordData syncs only on change). Budget asserted < 8 KB/s.
+- [P11] Two-client test on a dedicated server (`tools/mp-test.sh`: server in `run-mp/`, offline mode bound to 127.0.0.1, flat, peaceful; clients DevA and DevB join with quick play and follow one script timed by server day time). **A 11/11, B 17/17 PASS**: each sees the other as a sword with the sword hitbox; B sees A's attack state, gets the hit event and loses health; both see A's Air Slash; B's crystal is not absorbable by A (claim), B absorbs it and its synced data pays out, A sees the flash; 300 blocks away B gets no events at all from A while A's own still play; A reverts mid-attack and B sees a human with a 1.8 hitbox and no attack; A sees B's disconnect. Single-player capture still 101/101.
+- [P11] GameTests, all 67 pass (11 new: teleport mid-dash with and without an event, dimension change mid-dash with Flame Blade, revert mid-attack and mid-dash, logout mid-Air Slash and mid-absorption, death during absorption, restart round trip of player + crystal, event visibility by chunk view/range/dimension, input floods, motion preview, packet budget, interrupt without state).
+- [P11] **In-game check, 2026-12-11: user approved** ("All checks pass"; no changes requested).
+- [P12] First-launch **photosensitivity notice** (`client/PhotosensitivityNotice`): the first time the title screen would open, a notice opens instead — what flashes (lightning, ability bursts, impact frames, camera shake and warping), that reduced flashing is already on, where to change it. "Open settings" goes straight to the mod's settings; "Continue" or Escape goes on. Remembered in the client config; skipped by the scripted capture runs.
+- [P12] **Settings screen**: every client and server setting now has a description (shown as its tooltip and in the toml); the internal "warning shown" flag is hidden from the screen. The unused "Allow inverted-colour frames" toggle is removed (there are no inverted frames in the prototype; master-spec backlog).
+- [P12] **Reduced flashing now covers world effects too** (`client/fx/FlashLimit`): emission and Veil light brightness above 1 are compressed to a third (lightning peak 4 → 2.05, hit spark light 2 → 1.35); ordinary glow is untouched. Before, only the impact frame honoured it.
+- [P12] **Skill slot icons** (`client/hud/SkillIcons`): 16×16 pixel icons for Air Slash (wind crescent), Flame Blade (burning blade) and Thunder Acceleration (bolt), drawn from character maps in code (original, no textures). The cooldown sweep and seconds draw over the icon; skills without an icon keep the abbreviation.
+- [P12] **Latency test**: `tools/mp/latency_proxy.py` (local TCP proxy holding each direction for half the round trip; measured 125 ms round trip for a 120 ms setting) and `LATENCY_MS=120 bash tools/mp-test.sh`. Two clients at 120 ms: **A 11/11, B 17/17 PASS** (hits, Air Slash, crystal claim/absorb/payout, render-distance culling, revert mid-attack). Vanilla's tab-list ping is smoothed (each 15 s keep-alive moves it a quarter of the way), so the clients reported 30 and 71 ms, i.e. one and three samples of a raw ~120 ms. Without the proxy also 28/28.
+- [P12] `docs/TUNING.md`: feel tuning sheet — every feel number (flight, swings, hit-stop, camera, abilities, crystal rewards), where it lives and its default, split into in-game settings, data files and code constants.
+- [P12] Tests: GameTests 68/68 (new: reduced flashing compresses only bright peaks). Capture 105/105 (new: notice opens, Escape continues and is remembered, settings screen opens; screenshots `p12_1_photosensitivity_notice`, `p12_2_settings`).
+- [P12] **Feel-tuning play session, 2026-12-11: user approved** ("Feels right"; no numbers changed). Prototype complete.
+
+- [Evo] Design (my call after the user asked me to pick the best method): crystals stay the only source of active skills; sword levels and evolutions pay **growth points** (+1 per level, +2 per evolution) spent on passive nodes; element branches hang off their skill node, so learning the skill from a crystal opens that branch; deeper nodes are gated by stage. Level cap per stage 10 / 20 / 30. Evolution is player-triggered once its conditions are met (II: level 10, 3 distinct monster types absorbed, 1 skill known; III: level 20, 5 types, 2 skills).
+- [Evo] Data-driven and synced: datapack registries `intelligent_evolution:evolution_stage` (3 stages: cap, requirements, stat bonus, points) and `intelligent_evolution:skill_tree` (28 nodes: 3 stage nodes, 3 skill nodes + Poison Resistance, 21 passives in core/wind/fire/lightning/body branches; cost 1/2/3 by stage). Rules in `evolution/IEEvolution` (node state active/available/locked, unlock problems), actions in `evolution/EvolutionService` (evolve, unlock, mark seen), one client → server payload `SkillTreeActionPayload` (unlock/evolve/mark seen, rate-limited as `MENU`; protocol 3).
+- [Evo] `SwordData` schema 2: stage, growth points, unlocked and seen nodes. Old saves are migrated with one point per level already reached. The public `SwordForm` mirrors the stage so other players render the right model.
+- [Evo] Crystals: XP stops at the stage cap; the level-up notice shows the points gained; when an absorption makes the sword ready, a notice says "ready to evolve — press K". HUD shows "+N growth points" or a gently breathing "▲ Evolve [K]" above the stage line (no flashing).
+- [Evo] **Sword screen (K)**, not a pause screen. *Skill Tree* tab: pan/zoom canvas fitted on open, stage bands, coloured branch connectors, active/available (breathing border)/locked (dim + lock) nodes, a white ring on nodes not seen yet, search with fade and outline, filter (all/available/active), re-centre, wrapped tooltips with effects, skill level/XP, requirements met/unmet and "Click to unlock". *Evolution* tab: rotating, draggable 3D preview of the sword (preview the next stage), stage, level and XP bar, next-stage checklist (✔/✘), Evolve button, all attributes in two columns.
+- [Evo] **Three distinct models**, all original and generated (`tools/gen_sword_stage{1,2,3}.py` on shared `tools/swordgen.py`; stage I output byte-identical after the refactor): II *Mana-Infused Blade* (57 cubes: stepped blade with raised spine and glowing channel with veins, silver feathered guard, larger gem in a diamond ring, blue grip); III *Runic Intelligence* (75 cubes: runic blade with five glyphs igniting in sequence, segmented glow channels, two-tier obsidian/gold guard with prongs, gold gem frame, three shards orbiting the grip). Each has its own idle animation and glowmask; the renderer picks the model per player's stage.
+- [Evo] Evolution effect (`client/vfx/EvolutionVfx`, 3 s, follows the core): flash and settle, energy sphere, flat and upright spinning rings (third ring at stage III), star, spark burst, rising motes; beacon + amethyst + level-up sounds; notices for the new stage and points.
+- [Evo] Commands `/ie evolution evolve [force] | stage <n> | xp <amount> | points <n> | unlock <node>`.
+- [Evo] Tests: GameTests **75/75** (7 new: data consistency, stage caps paying points, schema-1 migration, evolve needs every condition, unlock follows parents/stage/points, closing the screen marks nodes seen, payload round trip). Capture **118/118** (new P13 scene: tree, tooltip, unlock via the payload, search, Evolution tab, stage II preview, evolve button → stage II in data and form with effect, nodes marked seen, stage II and III in the world, stage III tab; screenshots `p13_1`–`p13_11`). Two clients **30/30** (new: A evolves, B draws A with the stage II model).
+- [Evo] **In-game check, 2026-12-11: user approved** ("All checks pass"; no changes requested).
+
 ## In progress
-- P11 started 2026-12-10: survey done, no code changed yet. Findings and to-do:
-  - Commands: everything in plan §6 exists except `/ie anim play <animation> [loop]`. Replace the unauthenticated `DevAnimRequestPayload` (any client can make the server broadcast animations) with that command.
-  - Dimension change / large teleport mid-ability: `ThunderAcceleration.tick` sweeps from the old-dimension `prevPos` to the new position, and the discharge runs along that bogus path. `FlameBlade` fire-trail segments from the old level burn entities at the same coordinates in the new one. `SwordCombat` sweeps from `lastPos` across a teleport. Fix: on `PlayerChangedDimensionEvent` / `EntityTeleportEvent`, cancel the thunder cast (no discharge), pending Air Slash, fire trail, the running attack (broadcast cancel) and absorption. Also guard against per-tick jumps over about 8 blocks.
-  - Already handled (needs GameTests): logout (projectiles stop when the owner is removed; absorption cancels because the absorber is gone), death during absorption (`tickAbsorb` checks `isAlive`), `/ie revert` mid-attack (`SwordCombat.tick` cancels and broadcasts; `AbilityService.tick` clears), restart (the crystal absorber is not saved; form, data, history and ledger are saved).
-  - VFX range: `VfxEvents.broadcast` sends to everyone within 96 blocks whatever their view distance. Limit it to players whose chunk tracking view contains the effect (verify the `ServerPlayer.getChunkTrackingView()` API first) and check the `HitConfirmed` range the same way.
-  - Rate-limit client to server payloads (`AttackInput`, `UseAbility`, `CrystalAbsorb`): failed `UseAbility` answers every packet with an action-bar message.
-  - Packet budget: add codec-based byte accounting per player for our payloads, plus a GameTest with 10 mock sword players fighting.
-  - Two clients + dedicated server: needs `run/eula.txt` (the user's decision; ask), an offline-mode server bound to 127.0.0.1, and two capture clients started with `--username` and `--quickPlayMultiplayer`.
-  - Dev code that should not ship enabled: `DevSmokeTests` F6–F9 keys, `TestCubeEntity`. Gate them on `!FMLEnvironment.production` or remove them.
+- Nothing. Evolution + skill tree approved.
 
 ## Remaining (prototype)
 P1 data/net/config/commands → P2 sword form → P3 model/anim → P4 flight → P5 HUD → P6 combat → P7 VFX → P8 impact/camera/hit-stop → P9 abilities → P10 crystals → P11 MP hardening → P12 polish. Details in the plan.
 
 ## Known issues
-- `runServer` needs the Minecraft EULA accepted in `run/eula.txt`; that is the user's decision, so it has not been done. Server-dist loading is covered by `runGameTestServer` instead.
+- The project owner accepted the Minecraft EULA on 2026-12-11 for the local dev servers (`run/eula.txt`, `run-mp/eula.txt`). `tools/mp-test.sh` refuses to run without it and never writes it.
 - Gradle configuration cache disabled (MDG run tasks incompatible with Gradle 9 config cache).
 - Veil logs mixin warnings for Iris classes when Iris is absent — harmless.
 - Mask shader has no depth test on purpose (silhouette shows through walls). Revisit in P8 if that looks wrong.
@@ -166,9 +188,7 @@ P1 data/net/config/commands → P2 sword form → P3 model/anim → P4 flight �
 - Planned P1 payloads (`UseAbility`, `AttackInput`, `HitConfirmed`, `VfxEvent`, …) are deliberately not registered yet; each is added in the phase that first uses it, to avoid dead code.
 - The dev client from P0 was stopped on 2026-12-10 because it locked the Minecraft jar the access transformer rebuild needed. Close running dev clients before builds that change the AT.
 - Setting TK to 0 by command mid-boost skips the 30-tick grace, so that one boost can be rubber-banded once. Dev-only.
-- Skill slots still show 2-letter abbreviations (no ability icons yet; P12 polish).
 - Abilities use the hotbar keys 1–3 in sword form (a sword has no hotbar). Not rebindable separately yet.
-- Thunder Acceleration's dash is client-driven like the lunge; the server validates the path at cast time and allows the speed, but does not check that the client follows that exact path (P11 anti-cheat).
 - The dash allowance also skips boost drain for its window. Major hit-stop uses the tier table (6 frames), not the plan's 4.
 - Ability GameTests that need room use the `arena` structure; the 3×3×3 `empty` one is walled in by barriers.
 - The P8 capture check "camera impulse command turns the view" failed once (yaw 0.161) on a run where nothing near it changed; it passed on the runs before and after. Timing flake.
@@ -196,7 +216,26 @@ P1 data/net/config/commands → P2 sword form → P3 model/anim → P4 flight �
 - The farm history is per player and per mob type, so killing many different mobs is never reduced.
 - The end-to-end GameTest uses a test source that always teaches Flame Blade (the real blaze source is 35%), and the drop test uses a zombie; the real Blaze → crystal → Flame Blade path is the in-game check.
 - In the capture world difficulty is peaceful; the P10 scene switches to easy for the husk and back afterwards.
-- Smoke-test code under `dev/` and `client/dev/` is temporary; it becomes `/ie` dev commands in P1/P11 and should not ship enabled.
+- `client/dev/AutoCapture` and `client/dev/MultiplayerCapture` only run with their JVM properties (set by the capture/mp run configs); the P0 smoke keys only in a dev environment. `TestCubeEntity` stays registered (removing it would break worlds that summoned one); it is only reachable through `/summon`.
+- `tools/mp-test.sh` is for Windows + Git Bash (it launches MDG's generated `.cmd` scripts and kills them with `taskkill`). The test server is offline mode on 127.0.0.1 only; do not expose it.
+- The packet budget counts this mod's payloads and SwordData syncs only (uncompressed); vanilla entity movement and NeoForge's own attachment syncs for the form and Flame Blade visuals (rare) are not included. Payload ids are sent as strings, which is most of each VFX event; a numeric id would roughly halve them if it ever matters.
+- Rate limits drop excess inputs silently. A real player cannot reach them (attacks are click-paced, abilities have cooldowns), but a macro mashing faster than 10 clicks/s loses the extra clicks.
+- Thunder Acceleration's dash path is still client-driven (validated at cast time, speed-capped by the flight guard); a hacked client could still steer within the allowed speed during the 4 dash ticks. Damage only follows real positions.
+- The latency proxy adds a fixed delay with no jitter or packet loss; real connections also wobble. `LATENCY_MS` only changes the clients' join port for that run (the launch scripts are regenerated each run).
+- Capture check "heavy attack under Flame Blade releases a flame crescent" failed once on 2026-12-11 and passed on the rerun and every run before; nothing near it changed. Timing flake, like the P6/P8 ones.
+- Reduced flashing compresses brightness peaks but keeps their timing, so the lightning's two-pulse flicker is still there, just dimmer.
+- [Evo] No respec yet: unlocked passives are permanent. Skill slots are still managed by the existing commands/equip rules, not in the tree screen (design non-goals).
+- [Evo] Stages IV–VII from the master spec are not in this phase; stage III shows "Highest stage in this version".
+- [Evo] The GUI preview uses its own GeckoLib object renderer (skips `GeoObjectRenderer`'s block-centre offset so the glowmask lines up); its animation runs on real time, so it keeps moving while paused.
+- [Evo] The capture scene resets the capture player's sword data at its start and end (reused world), so its point counts are exact.
+- Server settings can be edited from the settings screen only in single player; while connected to a server NeoForge disables them with a tooltip (they are the server owner's).
 
 ## Next steps
-1. Start P11 (after the user says so): multiplayer hardening per `docs/PROTOTYPE_PLAN.md`.
+1. User picks the next phase (each gets its own plan before code). Evolution numbers live in `evolution_stage/*.json` and `skill_tree/*.json` if they need tuning later.
+2. Toward the master spec (plan §12), suggested order:
+   1. ~~Evolution stages II–III and the skill tree~~ (done, approved 2026-12-11).
+   2. Radial skill wheel and more slots, so abilities stop borrowing the hotbar keys.
+   3. More signature abilities (Telekinetic Assault full version, Spatial Step, Frost Execution), reusing the VFX and projectile framework.
+   4. Original sound design (replace the layered vanilla sounds).
+   5. Mode B/C (wielder, co-op bond), custom monsters and bosses, worldgen.
+   Open from the plan: the master spec is cut off at §26 (paste the rest before the sound phase); the package name `com.intelligentevolution` is still a placeholder.

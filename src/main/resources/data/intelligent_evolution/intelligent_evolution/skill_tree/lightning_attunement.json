@@ -1,0 +1,14 @@
+{
+  "type": "passive",
+  "x": 5,
+  "y": -4,
+  "branch": "lightning",
+  "parents": [
+    "intelligent_evolution:thunder_acceleration"
+  ],
+  "required_stage": 1,
+  "cost": 1,
+  "stats": {
+    "lightning_affinity": 0.1
+  }
+}

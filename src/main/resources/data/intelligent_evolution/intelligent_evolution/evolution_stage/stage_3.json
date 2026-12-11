@@ -1,0 +1,23 @@
+{
+  "stage": 3,
+  "max_level": 30,
+  "requires": {
+    "level": 20,
+    "distinct_absorbed": 5,
+    "skills_known": 2
+  },
+  "points": 2,
+  "stat_bonus": {
+    "attack_power": 2.0,
+    "magic_power": 0.35,
+    "max_mana": 75,
+    "mana_regen": 1.5,
+    "max_telekinesis": 40,
+    "telekinesis_regen": 3.0,
+    "telekinetic_strength": 0.25,
+    "durability": 0.75,
+    "wind_affinity": 0.1,
+    "fire_affinity": 0.1,
+    "lightning_affinity": 0.1
+  }
+}

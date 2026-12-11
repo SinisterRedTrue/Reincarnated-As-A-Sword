@@ -1,5 +1,6 @@
 package com.intelligentevolution.client.dev;
 
+import com.intelligentevolution.client.screen.SwordScreen;
 import com.intelligentevolution.client.fx.CameraEffects;
 import com.intelligentevolution.client.fx.HitFeedback;
 import com.intelligentevolution.client.fx.HitStop;
@@ -77,6 +78,7 @@ import java.util.function.Consumer;
  * {@code run-capture/autocapture/results.txt} with PASS/FAIL checks, then quit.
  */
 public final class AutoCapture {
+    private static int evolutionPlays;
     private static final String WORLD = "ie_capture";
     private static final boolean ENABLED = Boolean.getBoolean("intelligent_evolution.autocapture");
     private static final int TIMEOUT_TICKS = 20 * 180;
@@ -811,7 +813,116 @@ public final class AutoCapture {
             }
             case 1575 -> shot(mc, "p4_6_reverted_front_with_vanilla_hud");
             case 1580 -> mc.options.setCameraType(CameraType.FIRST_PERSON);
-            case 1600 -> finish(mc);
+            // ---- P12: first-launch photosensitivity notice and settings screen
+            case 1600 -> mc.setScreen(com.intelligentevolution.client.PhotosensitivityNotice.create(null));
+            case 1606 -> {
+                check("photosensitivity notice opens", mc.screen instanceof net.minecraft.client.gui.screens.ConfirmScreen);
+                shot(mc, "p12_1_photosensitivity_notice");
+            }
+            case 1612 -> {
+                if (mc.screen != null) mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0);
+                check("Escape on the notice continues (no settings screen)", mc.screen == null);
+                check("notice remembered as shown", IEClientConfig.PHOTOSENSITIVITY_WARNING_SHOWN.get());
+            }
+            case 1616 -> mc.setScreen(com.intelligentevolution.client.IEClient.configScreen(
+                    net.neoforged.fml.ModList.get().getModContainerById(IntelligentEvolution.MODID).orElseThrow(), null));
+            case 1622 -> {
+                check("settings screen opens", mc.screen instanceof net.neoforged.neoforge.client.gui.ConfigurationScreen);
+                shot(mc, "p12_2_settings");
+                mc.setScreen(null);
+            }
+            // ---- Evolution + skill tree: open the tree, unlock a node, evolve from the Evolution tab, see the new models
+            case 1640 -> onServer(mc, player.getUUID(), (server, sp) -> {
+                // the capture world is reused: start this scene from fresh sword data so the counts are exact
+                SwordFormService.reset(sp);
+                SwordFormService.reincarnate(sp);
+                var d = SwordFormService.data(sp);
+                d.learn(com.intelligentevolution.skill.IESkills.FLAME_BLADE);
+                d.gainEvolutionXp(1_000_000, com.intelligentevolution.evolution.IEEvolution.maxLevel(sp.registryAccess(), d.stage()));
+                for (String mob : new String[]{"zombie", "skeleton", "spider"}) {
+                    d.recordAbsorption(net.minecraft.resources.ResourceLocation.withDefaultNamespace(mob));
+                }
+                SwordFormService.syncData(sp);
+            });
+            case 1650 -> {
+                check("ready to evolve after reaching the stage I cap",
+                        com.intelligentevolution.evolution.IEEvolution.canEvolve(player.registryAccess(), SwordFormService.data(player)));
+                check("one growth point per level (" + SwordFormService.data(player).growthPoints() + " at level "
+                        + SwordFormService.data(player).level() + ", expected 9 at 10)", SwordFormService.data(player).growthPoints() == 9);
+                mc.setScreen(new SwordScreen(SwordScreen.Tab.TREE));
+            }
+            case 1656 -> {
+                check("the Sword screen opens on the skill tree", mc.screen instanceof SwordScreen s && s.tab() == SwordScreen.Tab.TREE);
+                shot(mc, "p13_1_skill_tree");
+                if (mc.screen instanceof SwordScreen s) s.debugHover(IntelligentEvolution.id("flame_blade"));
+            }
+            case 1660 -> shot(mc, "p13_2_skill_tooltip");
+            case 1662 -> {
+                if (mc.screen instanceof SwordScreen s) {
+                    s.debugHover(IntelligentEvolution.id("fire_attunement"));
+                    check("an available passive can be requested", s.requestUnlock(IntelligentEvolution.id("fire_attunement")));
+                }
+            }
+            case 1672 -> {
+                check("the server unlocked Fire Attunement and spent the point (" + SwordFormService.data(player).growthPoints() + " left)",
+                        SwordFormService.data(player).hasNode(IntelligentEvolution.id("fire_attunement"))
+                                && SwordFormService.data(player).growthPoints() == 8);
+                shot(mc, "p13_3_unlocked_tooltip");
+                if (mc.screen instanceof SwordScreen s) {
+                    s.debugHover(null);
+                    s.setSearch("fire");
+                }
+            }
+            case 1676 -> shot(mc, "p13_4_search_fire");
+            case 1678 -> {
+                if (mc.screen instanceof SwordScreen s) {
+                    s.setSearch("");
+                    s.setTab(SwordScreen.Tab.EVOLUTION);
+                }
+            }
+            case 1684 -> shot(mc, "p13_5_evolution_tab");
+            case 1686 -> {
+                if (mc.screen instanceof SwordScreen s) s.togglePreview();
+            }
+            case 1692 -> shot(mc, "p13_6_preview_stage2");
+            case 1694 -> {
+                evolutionPlays = VfxLibrary.plays(VfxIds.EVOLUTION);
+                if (mc.screen instanceof SwordScreen s) {
+                    s.togglePreview();
+                    check("the Evolve button is enabled and pressed", s.pressEvolve());
+                }
+            }
+            case 1704 -> {
+                check("the sword evolved to stage II (data)", SwordFormService.data(player).stage() == 2);
+                check("the public form shows stage II", SwordFormService.form(player).stage() == 2);
+                check("the evolution burst played", VfxLibrary.plays(VfxIds.EVOLUTION) == evolutionPlays + 1);
+                check("evolving granted 2 growth points (" + SwordFormService.data(player).growthPoints() + ", expected 10)",
+                        SwordFormService.data(player).growthPoints() == 10);
+                shot(mc, "p13_7_evolved_tab");
+                mc.setScreen(null);
+            }
+            case 1712 -> {
+                check("closing the screen marked active nodes seen",
+                        SwordFormService.data(player).hasSeen(IntelligentEvolution.id("mana_infused")));
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            }
+            case 1730 -> shot(mc, "p13_8_stage2_world");
+            case 1734 -> onServer(mc, player.getUUID(), (server, sp) ->
+                    check("forced evolution to stage III", com.intelligentevolution.evolution.EvolutionService.evolve(sp, true)));
+            case 1740 -> shot(mc, "p13_9_evolution_burst");
+            case 1810 -> {
+                check("the public form shows stage III", SwordFormService.form(player).stage() == 3);
+                shot(mc, "p13_10_stage3_world");
+                mc.setScreen(new SwordScreen(SwordScreen.Tab.EVOLUTION));
+            }
+            case 1818 -> shot(mc, "p13_11_stage3_tab");
+            case 1822 -> {
+                mc.setScreen(null);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                // leave the reused world with a fresh stage I sword so the next run's earlier scenes look as before
+                onServer(mc, player.getUUID(), (server, sp) -> SwordFormService.reset(sp));
+            }
+            case 1830 -> finish(mc);
             default -> {
                 if (tick > 200 && tick < 230) turn(player, 4f);
             }

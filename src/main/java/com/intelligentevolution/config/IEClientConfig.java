@@ -14,7 +14,6 @@ public final class IEClientConfig {
     public static final ModConfigSpec.BooleanValue IMPACT_FRAMES;
     public static final ModConfigSpec.DoubleValue IMPACT_FRAME_INTENSITY;
     public static final ModConfigSpec.BooleanValue REDUCED_FLASHING;
-    public static final ModConfigSpec.BooleanValue ALLOW_INVERSION;
     public static final ModConfigSpec.DoubleValue SCREEN_SHAKE;
     public static final ModConfigSpec.DoubleValue FOV_EFFECTS;
     public static final ModConfigSpec.DoubleValue DISTORTION;
@@ -26,24 +25,27 @@ public final class IEClientConfig {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
         b.comment("Impact frames: brief stylised frames on confirmed powerful hits.").push("impactFrames");
-        IMPACT_FRAMES = b.define("enabled", true);
-        IMPACT_FRAME_INTENSITY = b.defineInRange("intensity", 0.75, 0.0, 1.0);
-        REDUCED_FLASHING = b.comment("Lower contrast, no pure-white flashes. Recommended if you are sensitive to flashing light.")
+        IMPACT_FRAMES = b.comment("Show the black-and-white (or fire) frame on major hits and ability finishers.")
+                .define("enabled", true);
+        IMPACT_FRAME_INTENSITY = b.comment("How strongly the impact frame replaces the picture.")
+                .defineInRange("intensity", 0.75, 0.0, 1.0);
+        REDUCED_FLASHING = b.comment("Lower-contrast impact frames without pure white, and dimmer peaks on lightning, light bursts and sparks. Recommended if you are sensitive to flashing light.")
                 .define("reducedFlashing", true);
-        ALLOW_INVERSION = b.comment("Allow negative-colour impact frames (major critical hits only).")
-                .define("allowInversion", false);
         b.pop();
 
         b.comment("Camera and screen effects. 0 = off, 1 = default strength.").push("camera");
-        SCREEN_SHAKE = b.defineInRange("screenShake", 1.0, 0.0, 2.0);
-        FOV_EFFECTS = b.defineInRange("fovEffects", 1.0, 0.0, 2.0);
-        DISTORTION = b.defineInRange("distortion", 1.0, 0.0, 2.0);
+        SCREEN_SHAKE = b.comment("Camera kick and shake on hits and abilities.").defineInRange("screenShake", 1.0, 0.0, 2.0);
+        FOV_EFFECTS = b.comment("Field-of-view pulses on hits and the widening view at flight speed.")
+                .defineInRange("fovEffects", 1.0, 0.0, 2.0);
+        DISTORTION = b.comment("Heat-haze and shockwave warping of the world behind effects.")
+                .defineInRange("distortion", 1.0, 0.0, 2.0);
         REDUCED_CAMERA_MOTION = b.comment("Disables optional cinematic camera movement and halves all camera impulses.")
                 .define("reducedCameraMotion", false);
         b.pop();
 
         b.push("effects");
-        PARTICLE_QUALITY = b.defineEnum("particleQuality", ParticleQuality.HIGH);
+        PARTICLE_QUALITY = b.comment("Effect detail: particle counts, mesh detail, lights and distortion (low turns the last two off).")
+                .defineEnum("particleQuality", ParticleQuality.HIGH);
         b.pop();
 
         b.push("internal");

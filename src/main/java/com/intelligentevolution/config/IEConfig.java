@@ -35,8 +35,8 @@ public final class IEConfig {
         b.pop();
 
         b.comment("Abilities.").push("abilities");
-        MANA_COST_MULTIPLIER = b.defineInRange("manaCostMultiplier", 1.0, 0.0, 10.0);
-        COOLDOWN_MULTIPLIER = b.defineInRange("cooldownMultiplier", 1.0, 0.0, 10.0);
+        MANA_COST_MULTIPLIER = b.comment("Multiplies every ability's mana cost (0 = free).").defineInRange("manaCostMultiplier", 1.0, 0.0, 10.0);
+        COOLDOWN_MULTIPLIER = b.comment("Multiplies every ability's cooldown (0 = none).").defineInRange("cooldownMultiplier", 1.0, 0.0, 10.0);
         ALLOW_BLOCK_DESTRUCTION = b.comment("If true, abilities may break blocks. Protection mods are still respected.")
                 .define("allowBlockDestruction", false);
         b.pop();
@@ -44,7 +44,7 @@ public final class IEConfig {
         b.comment("Magic crystal anti-farming rules.").push("crystals");
         FARM_GUARD = b.comment("No crystals from spawner or bred mobs, and diminishing returns per mob type.")
                 .define("farmGuard", true);
-        FARM_WINDOW_SECONDS = b.defineInRange("farmWindowSeconds", 600, 10, 86400);
+        FARM_WINDOW_SECONDS = b.comment("Length of the window the farm guard counts kills in.").defineInRange("farmWindowSeconds", 600, 10, 86400);
         FARM_MAX_PER_WINDOW = b.comment("Full-value crystals per mob type per window before returns diminish.")
                 .defineInRange("farmMaxPerWindow", 8, 1, 1000);
         b.pop();

@@ -24,7 +24,7 @@ import java.util.Map;
  */
 public final class SwordData {
     /** Bump when the saved layout changes in a way that needs migration. */
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
     public static final int EQUIP_SLOTS = 3;
 
     private int schemaVersion;
@@ -37,6 +37,10 @@ public final class SwordData {
     private final List<String> equipped; // EQUIP_SLOTS entries, "" = empty
     private final Map<ResourceLocation, Long> cooldownsUntil; // skill -> game time when usable again
     private final Map<ResourceLocation, Integer> absorbedCounts; // entity type -> crystals absorbed
+    private int stage;           // evolution stage, 1 = Awakened Blade (mirrored publicly in SwordForm)
+    private int growthPoints;    // unspent skill tree points
+    private final java.util.Set<ResourceLocation> unlockedNodes; // purchased passive skill tree nodes
+    private final java.util.Set<ResourceLocation> seenNodes;     // nodes the owner has viewed while active (for "new")
 
     public static final Codec<SwordData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("schema_version", SCHEMA_VERSION).forGetter(d -> d.schemaVersion),
@@ -48,7 +52,11 @@ public final class SwordData {
             Codec.unboundedMap(ResourceLocation.CODEC, SkillProgress.CODEC).optionalFieldOf("skills", Map.of()).forGetter(d -> d.learnedSkills),
             Codec.STRING.listOf().optionalFieldOf("equipped", List.of()).forGetter(d -> d.equipped),
             Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG).optionalFieldOf("cooldowns", Map.of()).forGetter(d -> d.cooldownsUntil),
-            Codec.unboundedMap(ResourceLocation.CODEC, Codec.INT).optionalFieldOf("absorbed", Map.of()).forGetter(d -> d.absorbedCounts)
+            Codec.unboundedMap(ResourceLocation.CODEC, Codec.INT).optionalFieldOf("absorbed", Map.of()).forGetter(d -> d.absorbedCounts),
+            Codec.INT.optionalFieldOf("stage", 1).forGetter(d -> d.stage),
+            Codec.INT.optionalFieldOf("growth_points", 0).forGetter(d -> d.growthPoints),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("nodes", List.of()).forGetter(d -> List.copyOf(d.unlockedNodes)),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("seen", List.of()).forGetter(d -> List.copyOf(d.seenNodes))
     ).apply(i, SwordData::new));
 
     /** Owner-only network form. NBT-backed for now; switch to a hand-written codec if packet size matters (P11). */
@@ -57,12 +65,13 @@ public final class SwordData {
 
     public SwordData() {
         this(SCHEMA_VERSION, 1, 0, SwordStats.DEFAULT, SwordStats.DEFAULT.maxMana(), SwordStats.DEFAULT.maxTelekinesis(),
-                Map.of(), List.of(), Map.of(), Map.of());
+                Map.of(), List.of(), Map.of(), Map.of(), 1, 0, List.of(), List.of());
     }
 
     private SwordData(int schemaVersion, int level, int evolutionXp, SwordStats stats, float mana, float telekinesis,
                       Map<ResourceLocation, SkillProgress> skills, List<String> equipped,
-                      Map<ResourceLocation, Long> cooldowns, Map<ResourceLocation, Integer> absorbed) {
+                      Map<ResourceLocation, Long> cooldowns, Map<ResourceLocation, Integer> absorbed,
+                      int stage, int growthPoints, List<ResourceLocation> nodes, List<ResourceLocation> seen) {
         this.schemaVersion = schemaVersion;
         this.level = Math.max(1, level);
         this.evolutionXp = Math.max(0, evolutionXp);
@@ -73,13 +82,18 @@ public final class SwordData {
         while (this.equipped.size() > EQUIP_SLOTS) this.equipped.removeLast();
         this.cooldownsUntil = new HashMap<>(cooldowns);
         this.absorbedCounts = new HashMap<>(absorbed);
+        this.stage = Math.max(1, stage);
+        this.growthPoints = Math.max(0, growthPoints);
+        this.unlockedNodes = new java.util.LinkedHashSet<>(nodes);
+        this.seenNodes = new java.util.LinkedHashSet<>(seen);
         this.mana = Mth.clamp(mana, 0, stats.maxMana());
         this.telekinesis = Mth.clamp(telekinesis, 0, stats.maxTelekinesis());
         migrate();
     }
 
     private void migrate() {
-        // No migrations yet. When SCHEMA_VERSION goes to 2, transform old fields here based on schemaVersion.
+        // v1 -> v2: levels gained before the skill tree existed are paid out as growth points.
+        if (schemaVersion < 2) growthPoints += level - 1;
         this.schemaVersion = SCHEMA_VERSION;
     }
 
@@ -90,23 +104,62 @@ public final class SwordData {
     public int evolutionXp() { return evolutionXp; }
     public void addEvolutionXp(int amount) { this.evolutionXp = Math.max(0, this.evolutionXp + amount); }
 
-    /** Highest sword level of Stage I (later stages raise it). */
+    /** Highest sword level of Stage I. Each stage's cap comes from its {@code evolution_stage} file. */
     public static final int MAX_LEVEL = 10;
+
+    /** Code fallback for a stage's level cap when no stage file is loaded: 10 per stage. */
+    public static int defaultMaxLevel(int stage) { return MAX_LEVEL * Math.max(1, stage); }
 
     /** Evolution XP needed to go from {@code level} to the next (XP is progress within the current level). */
     public static int xpToNextLevel(int level) { return 100 * level; }
 
-    /** Adds evolution XP and levels up while it is enough. Returns the number of levels gained. */
+    /** {@link #gainEvolutionXp(int, int)} with the code-default cap of the current stage. */
     public int gainEvolutionXp(int amount) {
+        return gainEvolutionXp(amount, defaultMaxLevel(stage));
+    }
+
+    /**
+     * Adds evolution XP and levels up while it is enough, up to {@code maxLevel}. Each level gained grants one growth
+     * point. At the cap XP keeps filling up to one level's worth (so the bar reads full), then stops. Returns the
+     * number of levels gained.
+     */
+    public int gainEvolutionXp(int amount, int maxLevel) {
         int before = level;
         evolutionXp = Math.max(0, evolutionXp + amount);
-        while (level < MAX_LEVEL && evolutionXp >= xpToNextLevel(level)) {
+        while (level < maxLevel && evolutionXp >= xpToNextLevel(level)) {
             evolutionXp -= xpToNextLevel(level);
             level++;
         }
-        if (level >= MAX_LEVEL) evolutionXp = Math.min(evolutionXp, xpToNextLevel(level));
+        if (level >= maxLevel) evolutionXp = Math.min(evolutionXp, xpToNextLevel(level));
+        growthPoints += level - before;
         return level - before;
     }
+
+    // ------------------------------------------------------------------ evolution / skill tree
+
+    public int stage() { return stage; }
+    /** Sets the stage only; {@code EvolutionService.evolve} also applies bonuses and the public form. */
+    public void setStage(int stage) { this.stage = Math.max(1, stage); }
+
+    public int growthPoints() { return growthPoints; }
+    public void setGrowthPoints(int points) { this.growthPoints = Math.max(0, points); }
+
+    /** Spends points if there are enough. Returns false and changes nothing otherwise. */
+    public boolean trySpendPoints(int cost) {
+        if (cost > growthPoints) return false;
+        growthPoints -= cost;
+        return true;
+    }
+
+    public boolean hasNode(ResourceLocation node) { return unlockedNodes.contains(node); }
+    public void addNode(ResourceLocation node) { unlockedNodes.add(node); }
+    public java.util.Set<ResourceLocation> unlockedNodes() { return Collections.unmodifiableSet(unlockedNodes); }
+
+    public boolean hasSeen(ResourceLocation node) { return seenNodes.contains(node); }
+    public void markSeen(java.util.Collection<ResourceLocation> nodes) { seenNodes.addAll(nodes); }
+
+    /** Number of different monster types the sword has absorbed crystals from. */
+    public int distinctAbsorbed() { return absorbedCounts.size(); }
 
     // ------------------------------------------------------------------ stats / resources
 

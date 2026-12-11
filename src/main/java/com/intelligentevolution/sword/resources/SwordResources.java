@@ -8,7 +8,6 @@ import com.intelligentevolution.sword.SwordData;
 import com.intelligentevolution.sword.SwordFormService;
 import com.intelligentevolution.sword.flight.FlightGuard;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Server-side resource ticking and lightweight syncing. Mana and telekinesis change every tick, so instead of
@@ -75,9 +74,7 @@ public final class SwordResources {
         state.ticksSinceSend = 0;
         state.sentMana = data.mana();
         state.sentTelekinesis = data.telekinesis();
-        if (player.connection != null && player.connection.hasChannel(SwordResourcesPayload.TYPE)) {
-            PacketDistributor.sendToPlayer(player, new SwordResourcesPayload(data.mana(), data.telekinesis()));
-        }
+        com.intelligentevolution.network.IENet.send(player, new SwordResourcesPayload(data.mana(), data.telekinesis()));
     }
 
     private SwordResources() {}

@@ -1,0 +1,10 @@
+{
+  "type": "skill",
+  "skill": "intelligent_evolution:flame_blade",
+  "x": -5,
+  "y": -2,
+  "branch": "fire",
+  "parents": [
+    "intelligent_evolution:awakened"
+  ]
+}

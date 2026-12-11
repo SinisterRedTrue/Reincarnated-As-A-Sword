@@ -1,0 +1,10 @@
+{
+  "type": "stage",
+  "stage": 3,
+  "x": 0,
+  "y": -12,
+  "branch": "core",
+  "parents": [
+    "intelligent_evolution:mana_infused"
+  ]
+}

@@ -4,6 +4,7 @@ import com.intelligentevolution.network.NotifyPayload;
 import com.intelligentevolution.registry.IEAttachments;
 import com.intelligentevolution.registry.IEEntities;
 import com.intelligentevolution.skill.AbilityService;
+import com.intelligentevolution.evolution.IEEvolution;
 import com.intelligentevolution.skill.IESkills;
 import com.intelligentevolution.sword.SwordData;
 import com.intelligentevolution.sword.SwordFormService;
@@ -178,9 +179,14 @@ public final class CrystalService {
         absorbed++;
         CrystalSource source = CrystalSources.get(crystal.sourceId());
         SwordData data = SwordFormService.data(player);
+        boolean wasReady = IEEvolution.canEvolve(level.registryAccess(), data);
         if (crystal.mobType() != null) data.recordAbsorption(crystal.mobType());
-        List<CrystalRewards.Outcome> outcomes = source == null ? List.of()
-                : CrystalRewards.apply(source, crystal.potency(), data, level.registryAccess(), level.random);
+        List<CrystalRewards.Outcome> outcomes = new java.util.ArrayList<>(source == null ? List.of()
+                : CrystalRewards.apply(source, crystal.potency(), data, level.registryAccess(), level.random));
+        // Absorbing can complete any evolution condition (level, a new monster type, a new skill).
+        if (!wasReady && IEEvolution.canEvolve(level.registryAccess(), data)) {
+            outcomes.add(new CrystalRewards.Outcome(CrystalRewards.Kind.EVOLUTION_READY, null, null, 0, data.stage() + 1));
+        }
         SwordFormService.syncData(player);
         notify(player, crystal, outcomes);
         Vec3 core = AbilityService.swordCentre(player);
@@ -188,7 +194,8 @@ public final class CrystalService {
                 player, 0f, 0f, 0f);
         level.playSound(null, core.x, core.y, core.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 1f, 0.8f);
         level.playSound(null, core.x, core.y, core.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.6f, 1.6f);
-        if (outcomes.stream().anyMatch(o -> o.kind() == CrystalRewards.Kind.LEARNED || o.kind() == CrystalRewards.Kind.SWORD_LEVEL)) {
+        if (outcomes.stream().anyMatch(o -> o.kind() == CrystalRewards.Kind.LEARNED || o.kind() == CrystalRewards.Kind.SWORD_LEVEL
+                || o.kind() == CrystalRewards.Kind.EVOLUTION_READY)) {
             level.playSound(null, core.x, core.y, core.z, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7f, 1.2f);
         }
     }
@@ -199,7 +206,10 @@ public final class CrystalService {
         for (CrystalRewards.Outcome o : outcomes) {
             Component msg = switch (o.kind()) {
                 case EVOLUTION_XP -> Component.translatable("notify.intelligent_evolution.crystal_absorbed", mob, Math.round(o.amount()));
-                case SWORD_LEVEL -> Component.translatable("notify.intelligent_evolution.sword_level", o.level());
+                case SWORD_LEVEL -> Component.translatable("notify.intelligent_evolution.sword_level", o.level(), Math.round(o.amount()));
+                case EVOLUTION_READY -> Component.translatable("notify.intelligent_evolution.evolution_ready",
+                        Component.translatable("stage.intelligent_evolution." + o.level()),
+                        Component.keybind("key.intelligent_evolution.sword_screen"));
                 case LEARNED -> Component.translatable("notify.intelligent_evolution.skill_acquired", skillName(o.skill()));
                 case SKILL_XP -> Component.translatable("notify.intelligent_evolution.skill_xp", skillName(o.skill()), Math.round(o.amount()));
                 case SKILL_LEVEL -> Component.translatable("notify.intelligent_evolution.skill_level", skillName(o.skill()), o.level());
@@ -213,6 +223,13 @@ public final class CrystalService {
 
     private static Component skillName(@Nullable ResourceLocation id) {
         return id == null ? Component.literal("?") : Component.translatable("skill." + id.getNamespace() + "." + id.getPath());
+    }
+
+    /** Stops this player's absorption, if any (teleport, dimension change, logout). */
+    public static void interrupt(ServerPlayer player) {
+        MagicCrystalEntity current = ABSORBING.get(player);
+        if (current != null && !current.isRemoved()) cancel(current, Result.TOO_FAR.key().replace("too_far", "interrupted"));
+        ABSORBING.remove(player);
     }
 
     public static @Nullable MagicCrystalEntity absorbing(ServerPlayer player) {

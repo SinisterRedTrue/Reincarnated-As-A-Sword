@@ -1,0 +1,14 @@
+{
+  "type": "passive",
+  "x": -9,
+  "y": -8,
+  "branch": "wind",
+  "parents": [
+    "intelligent_evolution:wind_attunement"
+  ],
+  "required_stage": 2,
+  "cost": 2,
+  "stats": {
+    "wind_affinity": 0.15
+  }
+}

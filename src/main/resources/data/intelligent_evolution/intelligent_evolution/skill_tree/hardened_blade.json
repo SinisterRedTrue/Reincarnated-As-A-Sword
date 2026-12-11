@@ -1,0 +1,14 @@
+{
+  "type": "passive",
+  "x": 9,
+  "y": -4,
+  "branch": "body",
+  "parents": [
+    "intelligent_evolution:poison_resistance"
+  ],
+  "required_stage": 1,
+  "cost": 1,
+  "stats": {
+    "durability": 0.25
+  }
+}

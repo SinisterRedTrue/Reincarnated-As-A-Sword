@@ -7,7 +7,6 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Server → client: show a system notification (top-right, never in chat). */
 public record NotifyPayload(Component message) implements CustomPacketPayload {
@@ -16,9 +15,7 @@ public record NotifyPayload(Component message) implements CustomPacketPayload {
             ComponentSerialization.TRUSTED_STREAM_CODEC.map(NotifyPayload::new, NotifyPayload::message);
 
     public static void send(ServerPlayer player, Component message) {
-        if (player.connection != null && player.connection.hasChannel(TYPE)) {
-            PacketDistributor.sendToPlayer(player, new NotifyPayload(message));
-        }
+        IENet.send(player, new NotifyPayload(message));
     }
 
     @Override

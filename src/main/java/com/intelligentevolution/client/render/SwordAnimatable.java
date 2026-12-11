@@ -5,7 +5,9 @@ import software.bernie.geckolib.animatable.GeoReplacedEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.constant.DataTickets;
+import com.intelligentevolution.sword.SwordFormService;
+import net.minecraft.world.entity.player.Player;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
@@ -15,7 +17,6 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public final class SwordAnimatable implements GeoReplacedEntity {
     public static final SwordAnimatable INSTANCE = new SwordAnimatable();
 
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     private SwordAnimatable() {}
@@ -27,7 +28,9 @@ public final class SwordAnimatable implements GeoReplacedEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "main", 4, state -> state.setAndContinue(IDLE)));
+        // Each player's controller plays its own stage's idle (the entity is in the state's data).
+        controllers.add(new AnimationController<>(this, "main", 4, state -> state.setAndContinue(SwordModels.idle(
+                state.getData(DataTickets.ENTITY) instanceof Player p ? SwordFormService.form(p).stage() : 1))));
     }
 
     @Override

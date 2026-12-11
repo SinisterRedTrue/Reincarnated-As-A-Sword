@@ -1,5 +1,6 @@
 package com.intelligentevolution.client.vfx.emitter;
 
+import com.intelligentevolution.client.fx.FlashLimit;
 import com.intelligentevolution.client.vfx.VfxEffect;
 import com.intelligentevolution.client.vfx.VfxQuality;
 import com.intelligentevolution.client.vfx.VfxRenderContext;
@@ -54,7 +55,7 @@ public final class LightEmitter implements VfxEmitter {
                 .setPosition(pos.x, pos.y, pos.z)
                 .setColor(c.x, c.y, c.z)
                 .setRadius(radius.at(p) * fx.scale())
-                .setBrightness(brightness.at(p));
+                .setBrightness(FlashLimit.soften(brightness.at(p), ctx.reducedFlashing));
         handle.markDirty();
     }
 

@@ -1,0 +1,14 @@
+{
+  "type": "passive",
+  "x": -2,
+  "y": -2,
+  "branch": "core",
+  "parents": [
+    "intelligent_evolution:awakened"
+  ],
+  "required_stage": 1,
+  "cost": 1,
+  "stats": {
+    "attack_power": 0.5
+  }
+}

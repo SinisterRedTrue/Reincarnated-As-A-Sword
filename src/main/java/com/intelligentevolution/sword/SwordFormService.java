@@ -61,6 +61,7 @@ public final class SwordFormService {
 
     /** Pushes the owner-only progression after in-place changes. */
     public static void syncData(ServerPlayer player) {
+        com.intelligentevolution.network.IENet.recordSync(player, "sword_data", SwordData.STREAM_CODEC, data(player));
         player.syncData(IEAttachments.SWORD_DATA);
     }
 

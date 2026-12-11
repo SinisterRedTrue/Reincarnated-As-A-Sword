@@ -15,7 +15,7 @@ import java.util.List;
 /** Applies a crystal's rewards to the sword's data. Pure apart from the random source, so rolls are testable. */
 public final class CrystalRewards {
 
-    public enum Kind { EVOLUTION_XP, SWORD_LEVEL, LEARNED, SKILL_XP, SKILL_LEVEL, STAT }
+    public enum Kind { EVOLUTION_XP, SWORD_LEVEL, LEARNED, SKILL_XP, SKILL_LEVEL, STAT, EVOLUTION_READY }
 
     /** One thing the crystal gave (for notifications): skill or stat name, amount, new level where relevant. */
     public record Outcome(Kind kind, @Nullable ResourceLocation skill, @Nullable String stat, float amount, int level) {}
@@ -54,9 +54,9 @@ public final class CrystalRewards {
         int xp = Math.round(source.evolutionXp() * potency);
         if (xp > 0) {
             int before = data.level();
-            int gained = data.gainEvolutionXp(xp);
+            int gained = data.gainEvolutionXp(xp, com.intelligentevolution.evolution.IEEvolution.maxLevel(access, data.stage()));
             out.add(new Outcome(Kind.EVOLUTION_XP, null, null, xp, data.level()));
-            if (gained > 0) out.add(new Outcome(Kind.SWORD_LEVEL, null, null, 0, before + gained));
+            if (gained > 0) out.add(new Outcome(Kind.SWORD_LEVEL, null, null, gained, before + gained));
         }
         return out;
     }

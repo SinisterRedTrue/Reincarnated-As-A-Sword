@@ -1,0 +1,10 @@
+{
+  "type": "skill",
+  "skill": "intelligent_evolution:air_slash",
+  "x": -9,
+  "y": -2,
+  "branch": "wind",
+  "parents": [
+    "intelligent_evolution:awakened"
+  ]
+}

@@ -12,6 +12,7 @@ import com.intelligentevolution.client.dev.DevSmokeTests;
 import com.intelligentevolution.client.dev.TestCubeRenderer;
 import com.intelligentevolution.config.IEClientConfig;
 import net.neoforged.fml.config.ModConfig;
+import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import com.intelligentevolution.registry.IEEntities;
@@ -27,16 +28,28 @@ import net.neoforged.neoforge.common.NeoForge;
 /** Client-only entrypoint. Never loaded on a dedicated server. */
 @Mod(value = IntelligentEvolution.MODID, dist = Dist.CLIENT)
 public final class IEClient {
+    /**
+     * P0 smoke-test keys (F6–F9) exist only in a development environment ({@code runClient}), never in a built jar.
+     * The scripted capture is gated separately by its JVM property.
+     */
+    static final boolean DEV = !net.neoforged.fml.loading.FMLEnvironment.production;
+
+    /** The mod's settings screen (client + server configs), without the internal bookkeeping section. */
+    public static Screen configScreen(ModContainer container, Screen parent) {
+        return new ConfigurationScreen(container, parent,
+                (context, key, element) -> "internal".equals(key) ? null : element);
+    }
 
     public IEClient(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, IEClientConfig.SPEC);
         // Mods screen > Intelligent Evolution > Config
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        container.registerExtensionPoint(IConfigScreenFactory.class, IEClient::configScreen);
+        PhotosensitivityNotice.register(NeoForge.EVENT_BUS, container);
 
         modBus.addListener(IEClient::onRegisterRenderers);
         modBus.addListener(IEClient::onRegisterKeys);
         modBus.addListener(IEClient::onClientSetup);
-        DevSmokeTests.registerGameEvents(NeoForge.EVENT_BUS);
+        if (DEV) DevSmokeTests.registerGameEvents(NeoForge.EVENT_BUS);
         SwordFormClient.registerModEvents(modBus);
         SwordFormClient.registerGameEvents(NeoForge.EVENT_BUS);
         FlightController.registerGameEvents(NeoForge.EVENT_BUS);
@@ -48,10 +61,13 @@ public final class IEClient {
         com.intelligentevolution.client.vfx.VfxManager.registerGameEvents(NeoForge.EVENT_BUS);
         com.intelligentevolution.client.vfx.VfxDebug.registerModEvents(modBus);
         SwordHud.registerGameEvents(NeoForge.EVENT_BUS);
+        com.intelligentevolution.client.screen.SwordScreen.registerModEvents(modBus);
+        com.intelligentevolution.client.screen.SwordScreen.registerGameEvents(NeoForge.EVENT_BUS);
         com.intelligentevolution.client.fx.HitFeedback.registerGameEvents(NeoForge.EVENT_BUS);
         com.intelligentevolution.client.ability.AbilityClient.registerGameEvents(NeoForge.EVENT_BUS);
         com.intelligentevolution.client.crystal.CrystalClient.registerGameEvents(NeoForge.EVENT_BUS);
         AutoCapture.registerGameEvents(NeoForge.EVENT_BUS);
+        com.intelligentevolution.client.dev.MultiplayerCapture.registerGameEvents(NeoForge.EVENT_BUS);
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -61,10 +77,10 @@ public final class IEClient {
     }
 
     private static void onRegisterKeys(RegisterKeyMappingsEvent event) {
-        DevSmokeTests.registerKeys(event);
+        if (DEV) DevSmokeTests.registerKeys(event);
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(DevSmokeTests::registerPlayerAnimationLayer);
+        if (DEV) event.enqueueWork(DevSmokeTests::registerPlayerAnimationLayer);
     }
 }

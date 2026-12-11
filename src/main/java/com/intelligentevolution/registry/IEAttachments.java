@@ -74,6 +74,10 @@ public final class IEAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<com.intelligentevolution.skill.AbilityService.State>> ABILITY_STATE =
             ATTACHMENT_TYPES.register("ability_state", () -> AttachmentType.builder(() -> new com.intelligentevolution.skill.AbilityService.State()).build());
 
+    /** Runtime-only client → server input budgets (see {@code IENet.allowInput}). */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<com.intelligentevolution.network.IENet.InputBudget>> INPUT_BUDGET =
+            ATTACHMENT_TYPES.register("input_budget", () -> AttachmentType.builder(() -> new com.intelligentevolution.network.IENet.InputBudget()).build());
+
     /** Mob marked at spawn (spawner, trial spawner, breeding): never drops a crystal. Saved with the mob. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> NO_CRYSTAL =
             ATTACHMENT_TYPES.register("no_crystal", () -> AttachmentType.builder(() -> Boolean.FALSE)

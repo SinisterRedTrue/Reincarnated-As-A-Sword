@@ -2,6 +2,8 @@ package com.intelligentevolution.client.render;
 
 import com.intelligentevolution.IntelligentEvolution;
 import com.intelligentevolution.sword.SwordFormRules;
+import com.intelligentevolution.sword.SwordFormService;
+import software.bernie.geckolib.model.GeoModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.Util;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -26,7 +28,8 @@ import java.util.WeakHashMap;
  * On top of the keyframed idle (roll sway, gem pulse) it adds procedural, frame-rate independent motion: a
  * world-space bob that fades with speed, banking into curves of the flight path, and smoothed pitch follow.
  * Velocity comes from the entity's position change, so remote players animate the same as the local one.
- * The core gem and fuller glow through {@code sword_stage1_glowmask.png} (GeckoLib {@link AutoGlowingGeoLayer}).
+ * The model follows the player's public evolution stage ({@code sword_stage<n>}); the core gem, channels and runes glow
+ * through each stage's glowmask (GeckoLib {@link AutoGlowingGeoLayer}).
  */
 public class SwordFormRenderer extends GeoReplacedEntityRenderer<AbstractClientPlayer, SwordAnimatable> {
     /** Model is ~56 units long; 0.33 gives a ~1.15-block longsword next to a 1.8-block human. */
@@ -62,10 +65,20 @@ public class SwordFormRenderer extends GeoReplacedEntityRenderer<AbstractClientP
         boolean initialised;
     }
 
+    /** One model per evolution stage (see {@link SwordModels}); picked per rendered player. */
+    private final GeoModel<SwordAnimatable>[] stageModels = SwordModels.create();
+
     public SwordFormRenderer(EntityRendererProvider.Context context) {
         super(context, new DefaultedEntityGeoModel<>(IntelligentEvolution.id("sword_stage1")), SwordAnimatable.INSTANCE);
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
         this.shadowRadius = SHADOW_RADIUS;
+    }
+
+    /** The current player's stage model; the public {@code SwordForm.stage} decides, so everyone sees the same form. */
+    @Override
+    public GeoModel<SwordAnimatable> getGeoModel() {
+        if (stageModels == null || this.currentEntity == null) return super.getGeoModel(); // during construction
+        return stageModels[SwordModels.clamp(SwordFormService.form(this.currentEntity).stage()) - 1];
     }
 
     @Override

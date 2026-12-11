@@ -1,7 +1,6 @@
 package com.intelligentevolution.client.network;
 
 import com.intelligentevolution.client.dev.DevSmokeTests;
-import com.intelligentevolution.network.DevAnimPlayPayload;
 import com.intelligentevolution.client.hud.SystemNotifications;
 import com.intelligentevolution.client.combat.ClientCombat;
 import com.intelligentevolution.client.combat.CombatDebugRenderer;
@@ -17,15 +16,8 @@ import net.minecraft.world.entity.Entity;
 
 /** Client-side packet handling. Only ever class-loaded on the physical client. */
 public final class ClientPayloadHandler {
-
-    public static void handleDevAnim(DevAnimPlayPayload payload) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-        Entity entity = mc.level.getEntity(payload.entityId());
-        if (entity instanceof AbstractClientPlayer player) {
-            DevSmokeTests.playPlayerAnimation(player, payload.animation());
-        }
-    }
+    /** Received-event counters (dev checks: the two-client test and the capture script). */
+    public static int attackStates, vfxEvents, hitEvents;
 
     /** Owner-only resource update; applied to the client copy of the player's SwordData. */
     public static void handleResources(SwordResourcesPayload payload) {
@@ -41,6 +33,7 @@ public final class ClientPayloadHandler {
     }
 
     public static void handleAttackState(AttackStatePayload payload) {
+        attackStates++;
         ClientCombat.handleState(payload);
     }
 
@@ -49,6 +42,7 @@ public final class ClientPayloadHandler {
     }
 
     public static void handleVfx(com.intelligentevolution.network.VfxEventPayload payload) {
+        vfxEvents++;
         com.intelligentevolution.client.ability.AbilityClient.onVfxEvent(payload);
         com.intelligentevolution.client.vfx.VfxLibrary.play(payload);
     }
@@ -58,6 +52,7 @@ public final class ClientPayloadHandler {
     }
 
     public static void handleHit(com.intelligentevolution.network.HitConfirmedPayload payload) {
+        hitEvents++;
         com.intelligentevolution.client.fx.HitFeedback.onHit(payload);
     }
 

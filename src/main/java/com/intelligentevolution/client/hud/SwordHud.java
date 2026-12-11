@@ -120,6 +120,17 @@ public final class SwordHud {
         Component stage = Component.translatable("hud.intelligent_evolution.stage_level",
                 roman(SwordFormService.form(p).stage()), d.level());
         g.drawString(font, stage, leftX, barY - 21, GOLD, true);
+        // above it: unspent growth points, or a steady cue (gentle breathing, no flashing) once the sword can evolve
+        if (com.intelligentevolution.evolution.IEEvolution.canEvolve(p.registryAccess(), d)) {
+            float breathe = 0.7f + 0.3f * Mth.sin(now / 500f);
+            int alpha = Math.round(255 * breathe) << 24;
+            Component ready = Component.translatable("hud.intelligent_evolution.evolve_ready",
+                    com.intelligentevolution.client.screen.SwordScreen.KEY.getTranslatedKeyMessage());
+            g.drawString(font, ready, leftX, barY - 32, alpha | (GOLD & 0xFFFFFF), true);
+        } else if (d.growthPoints() > 0) {
+            Component pts = Component.translatable("hud.intelligent_evolution.growth_points", d.growthPoints());
+            g.drawString(font, pts, leftX, barY - 32, 0xFF7EE08A, true);
+        }
 
         // mana
         float maxMana = Math.max(1f, d.stats().maxMana());
@@ -155,15 +166,19 @@ public final class SwordHud {
         frame(g, x, y, SLOT, SLOT, skill != null ? GOLD : FRAME);
         if (skill != null) {
             long remaining = d.cooldownRemaining(skill, gameTime);
+            boolean icon = SkillIcons.has(skill);
+            if (icon) SkillIcons.draw(g, skill, x + (SLOT - SkillIcons.SIZE) / 2, y + (SLOT - SkillIcons.SIZE) / 2);
             if (remaining <= 0) {
                 cooldownTotals.remove(skill);
-                String abbr = abbreviation(Component.translatable("skill." + skill.getNamespace() + "." + skill.getPath()).getString());
-                g.drawString(font, abbr, x + (SLOT - font.width(abbr)) / 2, y + 6, 0xFFFFFFFF, true);
+                if (!icon) {
+                    String abbr = abbreviation(Component.translatable("skill." + skill.getNamespace() + "." + skill.getPath()).getString());
+                    g.drawString(font, abbr, x + (SLOT - font.width(abbr)) / 2, y + 6, 0xFFFFFFFF, true);
+                }
             } else {
                 // SwordData stores only the end time; the first remaining value seen is the sweep's full circle.
                 float total = cooldownTotals.merge(skill, remaining, Math::max);
                 float fraction = Mth.clamp((remaining - partial) / total, 0f, 1f);
-                radialSweep(g, x + 1, y + 1, SLOT - 2, fraction, 0xB0000000);
+                radialSweep(g, x + 1, y + 1, SLOT - 2, fraction, 0xC0000000);
                 String secs = remaining >= 20 ? String.valueOf((remaining + 19) / 20) : String.format("%.1f", remaining / 20f);
                 g.drawString(font, secs, x + (SLOT - font.width(secs)) / 2, y + 6, 0xFFFFFFFF, true);
             }

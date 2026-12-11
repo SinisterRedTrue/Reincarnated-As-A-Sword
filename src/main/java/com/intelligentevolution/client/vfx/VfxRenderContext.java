@@ -1,5 +1,7 @@
 package com.intelligentevolution.client.vfx;
 
+import com.intelligentevolution.client.fx.FlashLimit;
+import com.intelligentevolution.config.IEClientConfig;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
@@ -27,6 +29,8 @@ public final class VfxRenderContext {
     public final VfxQuality quality;
     /** Camera basis in world space. */
     public final Vector3f left, up, look;
+    /** Client setting "Reduced flashing", read once per frame: bright peaks are compressed by {@link FlashLimit}. */
+    public final boolean reducedFlashing = IEClientConfig.REDUCED_FLASHING.get();
     private final MultiBufferSource buffers;
     boolean distortionUsed;
     int quads;
@@ -51,7 +55,7 @@ public final class VfxRenderContext {
 
     /** Sets emission, material parameter, seed, effect clock (ticks) and world light (0..1) for following vertices. */
     public VfxRenderContext shade(float emission, float param, int seed, float clockTicks, float light) {
-        uv1x = Mth.clamp(Math.round(emission * 100f), 0, 32767);
+        uv1x = Mth.clamp(Math.round(FlashLimit.soften(emission, reducedFlashing) * 100f), 0, 32767);
         uv1y = Mth.clamp(Math.round(param * 1000f), 0, 32767);
         uv2x = Math.floorMod(seed, 1024) + Mth.clamp(Math.round(light * 31f), 0, 31) * 1024;
         uv2y = Math.floorMod((int) (clockTicks * 10f), 32768);

@@ -14,6 +14,9 @@ out/
 
 .run/
 run-capture/
+run-mp/
+run-mp-a/
+run-mp-b/
 
 ### Eclipse ###
 .apt_generated

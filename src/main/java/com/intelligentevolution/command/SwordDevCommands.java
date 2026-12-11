@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerLevel;
 import com.intelligentevolution.combat.TrainingDummyEntity;
 import com.intelligentevolution.registry.IEEntities;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.PacketDistributor;
 import com.intelligentevolution.sword.SkillProgress;
 import com.intelligentevolution.sword.SwordData;
 import com.intelligentevolution.sword.SwordFormService;
@@ -68,6 +67,114 @@ public final class SwordDevCommands {
         var crystal = com.intelligentevolution.crystal.CrystalService.spawn(p.serverLevel(), at, sourceId, typeId, source, 1f, p.getUUID());
         if (rarity != null) crystal.setRarity(com.intelligentevolution.crystal.CrystalRarity.byName(rarity));
         return ok(c, "spawned " + crystal.rarity().getSerializedName() + " crystal from " + sourceId);
+    }
+
+    /**
+     * {@code /ie anim play <motion> [loop]}: plays any sword motion (attack registry) on yourself as a preview, without
+     * hits or ability effects; {@code loop} repeats it until {@code /ie anim stop}. Other players see it like an attack.
+     */
+    static LiteralArgumentBuilder<CommandSourceStack> anim() {
+        return Commands.literal("anim")
+                .then(Commands.literal("play")
+                        .then(Commands.argument("motion", ResourceLocationArgument.id())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggestResource(
+                                        c.getSource().registryAccess().registryOrThrow(com.intelligentevolution.combat.IEAttacks.REGISTRY).keySet(), b))
+                                .executes(c -> playAnim(c, false))
+                                .then(Commands.literal("loop").executes(c -> playAnim(c, true)))))
+                .then(Commands.literal("stop").executes(c -> {
+                    com.intelligentevolution.combat.SwordCombat.stopPreview(c.getSource().getPlayerOrException());
+                    return ok(c, "stopped");
+                }));
+    }
+
+    private static int playAnim(CommandContext<CommandSourceStack> c, boolean loop) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        ResourceLocation id = ResourceLocationArgument.getId(c, "motion");
+        if (!SwordFormService.isSword(p)) return fail(c, "not a sword (/ie reincarnate first)");
+        if (!com.intelligentevolution.combat.SwordCombat.startPreview(p, id, loop)) return fail(c, "unknown motion " + id);
+        return ok(c, "playing " + id + (loop ? " (loop; /ie anim stop)" : ""));
+    }
+
+    /**
+     * {@code /ie net stats start|stop|show}: counts the bytes this mod sends to each player (payloads and SwordData
+     * syncs, uncompressed) and shows totals per player and per payload since start.
+     */
+    static LiteralArgumentBuilder<CommandSourceStack> net() {
+        return Commands.literal("net").then(Commands.literal("stats")
+                .then(Commands.literal("start").executes(c -> {
+                    com.intelligentevolution.network.IENet.resetStats();
+                    com.intelligentevolution.network.IENet.accounting = true;
+                    netStart = c.getSource().getServer().getTickCount();
+                    return ok(c, "counting mod packets per player");
+                }))
+                .then(Commands.literal("stop").executes(c -> {
+                    com.intelligentevolution.network.IENet.accounting = false;
+                    return ok(c, "stopped counting");
+                }))
+                .then(Commands.literal("show").executes(c -> {
+                    var server = c.getSource().getServer();
+                    double seconds = Math.max(1, server.getTickCount() - netStart) / 20.0;
+                    StringBuilder sb = new StringBuilder(String.format(java.util.Locale.ROOT, "mod packets over %.0f s:", seconds));
+                    com.intelligentevolution.network.IENet.allTotals().forEach((uuid, t) -> {
+                        ServerPlayer p = server.getPlayerList().getPlayer(uuid);
+                        sb.append(String.format(java.util.Locale.ROOT, "\n%s: %d packets, %d bytes (%.0f B/s)",
+                                p == null ? uuid.toString() : p.getGameProfile().getName(), t.packets, t.bytes, t.bytes / seconds));
+                        t.byType.forEach((type, v) -> sb.append(String.format(java.util.Locale.ROOT, "\n  %s: %d x %d B", type, v[1], v[0])));
+                    });
+                    c.getSource().sendSuccess(() -> Component.literal(sb.toString()), false);
+                    return 1;
+                })));
+    }
+
+    private static int netStart;
+
+    /** {@code /ie evolution ...}: stage, level, XP and growth points for testing evolution and the skill tree. */
+    static LiteralArgumentBuilder<CommandSourceStack> evolution() {
+        return Commands.literal("evolution")
+                .then(Commands.literal("evolve")
+                        .executes(c -> evolve(c, false))
+                        .then(Commands.literal("force").executes(c -> evolve(c, true))))
+                .then(Commands.literal("stage").then(Commands.argument("stage", IntegerArgumentType.integer(1,
+                        com.intelligentevolution.evolution.IEEvolution.MAX_STAGE)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    int stage = IntegerArgumentType.getInteger(c, "stage");
+                    SwordFormService.data(p).setStage(stage);
+                    SwordFormService.syncData(p);
+                    com.intelligentevolution.evolution.EvolutionService.mirrorStage(p);
+                    return ok(c, "stage set to " + stage + " (no stat bonuses applied)");
+                })))
+                .then(Commands.literal("xp").then(Commands.argument("amount", IntegerArgumentType.integer(0)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    SwordData d = SwordFormService.data(p);
+                    int gained = d.gainEvolutionXp(IntegerArgumentType.getInteger(c, "amount"),
+                            com.intelligentevolution.evolution.IEEvolution.maxLevel(p.registryAccess(), d.stage()));
+                    SwordFormService.syncData(p);
+                    return ok(c, "level " + d.level() + " (+" + gained + "), " + d.growthPoints() + " growth points");
+                })))
+                .then(Commands.literal("points").then(Commands.argument("points", IntegerArgumentType.integer(0)).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    SwordFormService.data(p).setGrowthPoints(IntegerArgumentType.getInteger(c, "points"));
+                    SwordFormService.syncData(p);
+                    return ok(c, "growth points set");
+                })))
+                .then(Commands.literal("unlock").then(Commands.argument("node", ResourceLocationArgument.id()).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    ResourceLocation id = ResourceLocationArgument.getId(c, "node");
+                    if (com.intelligentevolution.evolution.EvolutionService.unlock(p, id)) return ok(c, "unlocked " + id);
+                    var tree = com.intelligentevolution.evolution.IEEvolution.tree(p.registryAccess()).orElseThrow();
+                    c.getSource().sendFailure(Component.literal("cannot unlock " + id + ": "
+                            + com.intelligentevolution.evolution.IEEvolution.unlockProblems(tree, id, SwordFormService.data(p))));
+                    return 0;
+                })));
+    }
+
+    private static int evolve(CommandContext<CommandSourceStack> c, boolean force) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        if (com.intelligentevolution.evolution.EvolutionService.evolve(p, force)) {
+            return ok(c, "evolved to stage " + SwordFormService.data(p).stage());
+        }
+        c.getSource().sendFailure(Component.literal(force ? "already at the highest stage" : "conditions not met (use 'force')"));
+        return 0;
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> skill() {
@@ -148,7 +255,7 @@ public final class SwordDevCommands {
                 .then(Commands.literal("hitboxes").then(Commands.argument("enabled", BoolArgumentType.bool()).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     boolean on = BoolArgumentType.getBool(c, "enabled");
-                    PacketDistributor.sendToPlayer(p, new DebugTogglePayload(DebugTogglePayload.HITBOXES, on));
+                    com.intelligentevolution.network.IENet.send(p, new DebugTogglePayload(DebugTogglePayload.HITBOXES, on));
                     return ok(c, "blade hitboxes " + (on ? "shown" : "hidden"));
                 })))
                 .then(Commands.literal("dummy").executes(c -> {
@@ -173,7 +280,7 @@ public final class SwordDevCommands {
     private static int impactFrame(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, int variant, int tier)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
-        PacketDistributor.sendToPlayer(p, new com.intelligentevolution.network.FxDebugPayload(
+        com.intelligentevolution.network.IENet.send(p, new com.intelligentevolution.network.FxDebugPayload(
                 com.intelligentevolution.network.FxDebugPayload.IMPACT, variant, tier));
         return ok(c, (variant == 0 ? "monochrome" : "fire") + " impact frame, tier " + tier
                 + " (silhouettes: you and the nearest living entity within 24 blocks)");
@@ -192,7 +299,7 @@ public final class SwordDevCommands {
     private static int cameraImpulse(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, float strength, float dir)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
-        PacketDistributor.sendToPlayer(p, new com.intelligentevolution.network.FxDebugPayload(
+        com.intelligentevolution.network.IENet.send(p, new com.intelligentevolution.network.FxDebugPayload(
                 com.intelligentevolution.network.FxDebugPayload.CAMERA, strength, dir));
         return ok(c, "camera impulse " + strength + " deg toward " + dir + " deg (scaled by the screenShake setting)");
     }
@@ -249,7 +356,7 @@ public final class SwordDevCommands {
     }
 
     private static void vfxDebug(CommandContext<CommandSourceStack> c, String action, int value) throws CommandSyntaxException {
-        PacketDistributor.sendToPlayer(c.getSource().getPlayerOrException(), new com.intelligentevolution.network.VfxDebugPayload(action, value));
+        com.intelligentevolution.network.IENet.send(c.getSource().getPlayerOrException(), new com.intelligentevolution.network.VfxDebugPayload(action, value));
     }
 
     /** Spawns a training dummy (never dies, reports hits in the action bar). */

@@ -161,6 +161,19 @@ public final class AbilityService {
         FlameBlade.tick(player, s);
     }
 
+    /**
+     * Drops everything position-bound that is in flight for this player: a Thunder Acceleration cast (no discharge),
+     * a pending Air Slash and the burning trail. Flame Blade itself is a buff and keeps running. Called on
+     * teleports, dimension changes and logout ({@code SwordInterrupts}).
+     */
+    public static void interrupt(ServerPlayer player) {
+        if (!player.hasData(IEAttachments.ABILITY_STATE)) return;
+        State s = state(player);
+        s.thunder = null;
+        s.airSlash = null;
+        s.fireTrail.clear();
+    }
+
     static void launch(ServerLevel level, SlashProjectile projectile) {
         PROJECTILES.computeIfAbsent(level, l -> new ArrayList<>()).add(projectile);
         projectile.announce(level);

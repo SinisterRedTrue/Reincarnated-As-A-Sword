@@ -74,6 +74,28 @@ neoForge {
             programArguments.addAll '--width', '1920', '--height', '1080'
         }
 
+        // P11 two-client test (tools/mp-test.sh): a dedicated server in run-mp/ and two scripted clients
+        // (client/dev/MultiplayerCapture) that join it as DevA and DevB. Launched together by the script.
+        // Clients join the test server directly, or through tools/mp/latency_proxy.py with -PieMpPort=25566.
+        def mpJoin = '127.0.0.1:' + (project.findProperty('ieMpPort') ?: '25565')
+        mpServer {
+            server()
+            gameDirectory = project.file('run-mp')
+            programArgument '--nogui'
+        }
+        mpClientA {
+            client()
+            gameDirectory = project.file('run-mp-a')
+            systemProperty 'intelligent_evolution.mpcapture', 'A'
+            programArguments.addAll '--username', 'DevA', '--quickPlayMultiplayer', mpJoin, '--width', '1280', '--height', '720'
+        }
+        mpClientB {
+            client()
+            gameDirectory = project.file('run-mp-b')
+            systemProperty 'intelligent_evolution.mpcapture', 'B'
+            programArguments.addAll '--username', 'DevB', '--quickPlayMultiplayer', mpJoin, '--width', '1280', '--height', '720'
+        }
+
         server {
             server()
             programArgument '--nogui'

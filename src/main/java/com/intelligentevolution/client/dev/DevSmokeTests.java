@@ -2,7 +2,6 @@ package com.intelligentevolution.client.dev;
 
 import com.intelligentevolution.IntelligentEvolution;
 import com.intelligentevolution.client.render.IERenderTypes;
-import com.intelligentevolution.network.DevAnimRequestPayload;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -31,7 +30,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Comparator;
@@ -130,7 +128,7 @@ public final class DevSmokeTests {
             }
         }
         while (KEY_ANIM.consumeClick()) {
-            PacketDistributor.sendToServer(new DevAnimRequestPayload(ARM_RAISE));
+            if (mc.player != null) playPlayerAnimation(mc.player, ARM_RAISE); // local only since P11 (no dev packet)
         }
 
         if (invertOn) {

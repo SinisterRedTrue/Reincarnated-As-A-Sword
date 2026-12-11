@@ -40,13 +40,16 @@ public final class IECommands {
                         .then(forTargets("reset", p -> { SwordFormService.reset(p); return true; },
                                 "had all sword data reset", "")))
                 .then(SwordDevCommands.skill())
+                .then(SwordDevCommands.evolution())
                 .then(SwordDevCommands.resource())
                 .then(SwordDevCommands.cooldown())
                 .then(SwordDevCommands.debug())
                 .then(SwordDevCommands.vfx())
                 .then(SwordDevCommands.impact())
                 .then(SwordDevCommands.camera())
-                .then(SwordDevCommands.crystal()));
+                .then(SwordDevCommands.crystal())
+                .then(SwordDevCommands.anim())
+                .then(SwordDevCommands.net()));
     }
 
     /** Builds {@code /ie <name> [targets]} that applies {@code action} to each target (default: the caller). */

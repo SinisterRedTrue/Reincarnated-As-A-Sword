@@ -44,6 +44,8 @@ public final class ThunderAcceleration {
         final Vec3 dir;
         final AttackDefinition.Dash dash;
         final int dischargeAge;
+        /** The level the cast started in: a dash never continues into another dimension. */
+        final ServerLevel world;
         int age;
         @Nullable Vec3 pathStart, prevPos, pathEnd;
         final Set<Integer> hit = new HashSet<>();
@@ -52,7 +54,8 @@ public final class ThunderAcceleration {
         public @Nullable Vec3 dischargedFrom, dischargedTo;
         public int dashHits, dischargeHits;
 
-        Cast(SkillDefinition def, int level, Vec3 dir, AttackDefinition.Dash dash) {
+        Cast(SkillDefinition def, int level, Vec3 dir, AttackDefinition.Dash dash, ServerLevel in) {
+            this.world = in;
             this.def = def;
             this.level = level;
             this.dir = dir;
@@ -100,7 +103,7 @@ public final class ThunderAcceleration {
         AbilityService.Result valid = validatePath(player, dir, attack.dash().get().distance(), def.param("min_range", 2f));
         if (valid != AbilityService.Result.OK) return valid;
         if (!SwordCombat.startAbilityMotion(player, attackId, yaw, pitch)) return AbilityService.Result.UNKNOWN;
-        AbilityService.state(player).thunder = new Cast(def, level, dir, attack.dash().get());
+        AbilityService.state(player).thunder = new Cast(def, level, dir, attack.dash().get(), player.serverLevel());
         ServerLevel lvl = player.serverLevel();
         Vec3 c = AbilityService.swordCentre(player);
         lvl.playSound(null, c.x, c.y, c.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8f, 2.0f);
@@ -115,6 +118,11 @@ public final class ThunderAcceleration {
         cast.age++;
         ServerLevel level = player.serverLevel();
         Vec3 centre = AbilityService.swordCentre(player);
+        if (level != cast.world || (cast.prevPos != null && centre.distanceToSqr(cast.prevPos)
+                > SwordCombat.MAX_SWEEP_STEP * SwordCombat.MAX_SWEEP_STEP)) {
+            s.thunder = null; // moved by something else (teleport, portal): the path is no longer real
+            return;
+        }
         int dashStart = cast.dash.start();
         // The client starts its dash about one round trip after ours: follow its real positions for a few extra ticks.
         int sweepUntil = cast.dash.end() + (int) cast.def.param("lag_slack", 6f);

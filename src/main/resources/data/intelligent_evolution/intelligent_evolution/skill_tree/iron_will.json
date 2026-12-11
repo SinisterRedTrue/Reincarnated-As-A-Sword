@@ -1,0 +1,15 @@
+{
+  "type": "passive",
+  "x": 9,
+  "y": -8,
+  "branch": "body",
+  "parents": [
+    "intelligent_evolution:hardened_blade"
+  ],
+  "required_stage": 2,
+  "cost": 2,
+  "stats": {
+    "durability": 0.5,
+    "max_telekinesis": 20
+  }
+}

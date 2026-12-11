@@ -1,0 +1,10 @@
+{
+  "type": "stage",
+  "stage": 2,
+  "x": 0,
+  "y": -6,
+  "branch": "core",
+  "parents": [
+    "intelligent_evolution:awakened"
+  ]
+}

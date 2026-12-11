@@ -1,0 +1,15 @@
+{
+  "type": "passive",
+  "x": 5,
+  "y": -8,
+  "branch": "lightning",
+  "parents": [
+    "intelligent_evolution:lightning_attunement"
+  ],
+  "required_stage": 2,
+  "cost": 2,
+  "stats": {
+    "lightning_affinity": 0.15,
+    "telekinesis_regen": 1.0
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "passive",
+  "x": 2,
+  "y": -10,
+  "branch": "core",
+  "parents": [
+    "intelligent_evolution:mana_tide"
+  ],
+  "required_stage": 2,
+  "cost": 2,
+  "stats": {
+    "magic_power": 0.15
+  }
+}

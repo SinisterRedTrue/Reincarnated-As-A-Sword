@@ -1,0 +1,14 @@
+{
+  "type": "passive",
+  "x": -2,
+  "y": -4,
+  "branch": "core",
+  "parents": [
+    "intelligent_evolution:keen_steel"
+  ],
+  "required_stage": 1,
+  "cost": 1,
+  "stats": {
+    "durability": 0.25
+  }
+}

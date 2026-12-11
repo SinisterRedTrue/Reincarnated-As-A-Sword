@@ -1,0 +1,10 @@
+{
+  "type": "skill",
+  "skill": "intelligent_evolution:poison_resistance",
+  "x": 9,
+  "y": -2,
+  "branch": "body",
+  "parents": [
+    "intelligent_evolution:awakened"
+  ]
+}

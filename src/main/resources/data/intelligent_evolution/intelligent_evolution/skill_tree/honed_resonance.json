@@ -1,0 +1,15 @@
+{
+  "type": "passive",
+  "x": -2,
+  "y": -8,
+  "branch": "core",
+  "parents": [
+    "intelligent_evolution:mana_infused",
+    "intelligent_evolution:tempered_core"
+  ],
+  "required_stage": 2,
+  "cost": 2,
+  "stats": {
+    "attack_power": 1.0
+  }
+}

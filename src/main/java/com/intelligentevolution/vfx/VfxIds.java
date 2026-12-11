@@ -29,10 +29,12 @@ public final class VfxIds {
     public static final ResourceLocation CRYSTAL = IntelligentEvolution.id("crystal");
     /** Core flash on the sword when a crystal is absorbed (scale = rarity size, colour = crystal). */
     public static final ResourceLocation CRYSTAL_ABSORBED = IntelligentEvolution.id("crystal_absorbed");
+    /** The sword evolving (follows the owner; colour = stage colour, a = stage reached). */
+    public static final ResourceLocation EVOLUTION = IntelligentEvolution.id("evolution");
 
     public static final List<ResourceLocation> ALL = List.of(IMPACT_SPARK, CRESCENT_SLASH, LIGHTNING_STRIKE, FLAME_BURST,
             PRESSURE_RING, DISSOLVE_ORB, GROUND_SCORCH, AIR_SLASH, AIR_SLASH_HIT, FLAME_CRESCENT, THUNDER_CHARGE, THUNDER_DASH,
-            THUNDER_DISCHARGE, THUNDER_ARRIVE, THUNDER_AFTERIMAGE, FLAME_AURA, CRYSTAL, CRYSTAL_ABSORBED);
+            THUNDER_DISCHARGE, THUNDER_ARRIVE, THUNDER_AFTERIMAGE, FLAME_AURA, CRYSTAL, CRYSTAL_ABSORBED, EVOLUTION);
 
     private VfxIds() {}
 }

@@ -1,0 +1,14 @@
+{
+  "type": "passive",
+  "x": -11,
+  "y": -6,
+  "branch": "wind",
+  "parents": [
+    "intelligent_evolution:wind_attunement"
+  ],
+  "required_stage": 1,
+  "cost": 1,
+  "stats": {
+    "telekinesis_regen": 1.0
+  }
+}

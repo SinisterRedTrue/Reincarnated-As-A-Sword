@@ -34,6 +34,7 @@ public final class IntelligentEvolution {
         IEEffects.EFFECTS.register(modBus);
         IEAttacks.register(modBus);
         com.intelligentevolution.skill.IESkills.register(modBus);
+        com.intelligentevolution.evolution.IEEvolution.register(modBus);
         modBus.addListener(IEPayloads::register);
         modBus.addListener(IntelligentEvolution::onAttributes);
 
@@ -43,9 +44,11 @@ public final class IntelligentEvolution {
         SwordFormRules.register(NeoForge.EVENT_BUS);
         FlightGuard.register(NeoForge.EVENT_BUS);
         SwordServerTick.register(NeoForge.EVENT_BUS);
+        com.intelligentevolution.sword.SwordInterrupts.register(NeoForge.EVENT_BUS);
         Poise.register(NeoForge.EVENT_BUS);
         com.intelligentevolution.skill.AbilityService.register(NeoForge.EVENT_BUS);
         com.intelligentevolution.crystal.CrystalService.register(NeoForge.EVENT_BUS);
+        com.intelligentevolution.evolution.EvolutionService.registerGameEvents(NeoForge.EVENT_BUS);
         LOGGER.info("Intelligent Evolution loading");
     }
 

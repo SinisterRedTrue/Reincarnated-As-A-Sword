@@ -1,6 +1,7 @@
 package com.intelligentevolution.gametest;
 
 import com.intelligentevolution.IntelligentEvolution;
+import com.intelligentevolution.client.fx.FlashLimit;
 import com.intelligentevolution.client.fx.HitStopClock;
 import com.intelligentevolution.client.fx.ImpactArbiter;
 import com.intelligentevolution.client.fx.Spring;
@@ -122,4 +123,15 @@ public final class FxGameTests {
     }
 
     private FxGameTests() {}
+
+    @GameTest(template = "empty")
+    public static void reducedFlashingCompressesOnlyBrightPeaks(GameTestHelper helper) {
+        helper.assertTrue(FlashLimit.soften(4f, false) == 4f, "off: untouched");
+        helper.assertTrue(FlashLimit.soften(0.8f, true) == 0.8f, "ordinary glow untouched");
+        helper.assertTrue(FlashLimit.soften(1f, true) == 1f, "knee untouched");
+        float lightning = FlashLimit.soften(4f, true);
+        helper.assertTrue(Math.abs(lightning - 2.05f) < 1e-4, "lightning peak 4 -> 2.05, got " + lightning);
+        helper.assertTrue(FlashLimit.soften(3f, true) < FlashLimit.soften(4f, true), "order kept (brighter stays brighter)");
+        helper.succeed();
+    }
 }
