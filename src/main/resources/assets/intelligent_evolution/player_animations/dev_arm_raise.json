@@ -1,0 +1,26 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "dev_arm_raise": {
+      "animation_length": 1.25,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0":  { "vector": [0, 0, 0], "easing": "easeOutCubic" },
+            "0.3":  { "vector": [160, 0, -15], "easing": "easeOutBack" },
+            "0.9":  { "vector": [160, 0, -15], "easing": "easeInOutSine" },
+            "1.25": { "vector": [0, 0, 0] }
+          }
+        },
+        "body": {
+          "rotation": {
+            "0.0":  { "vector": [0, 0, 0] },
+            "0.3":  { "vector": [-8, 10, 0], "easing": "easeOutCubic" },
+            "0.9":  { "vector": [-8, 10, 0] },
+            "1.25": { "vector": [0, 0, 0], "easing": "easeInOutSine" }
+          }
+        }
+      }
+    }
+  }
+}

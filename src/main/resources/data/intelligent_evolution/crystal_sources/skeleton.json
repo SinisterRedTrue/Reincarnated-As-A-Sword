@@ -1,0 +1,10 @@
+{
+  "entity": "#minecraft:skeletons",
+  "rarity": "common",
+  "affinity": "none",
+  "evolution_xp": 5,
+  "rolls": [
+    { "stat": "telekinetic_strength", "amount": 0.03, "chance": 0.5 },
+    { "stat": "max_mana", "amount": 1.0, "chance": 0.3 }
+  ]
+}

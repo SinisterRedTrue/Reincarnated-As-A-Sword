@@ -1,0 +1,21 @@
+{
+  "element": "fire",
+  "mana_cost": 35,
+  "cooldown_ticks": 500,
+  "params": {
+    "duration": 240,
+    "bonus_base": 3,
+    "bonus_per_level": 1,
+    "burn_seconds": 3,
+    "trail_ticks": 20,
+    "trail_damage": 1,
+    "trail_interval": 10,
+    "crescent_range": 6,
+    "crescent_speed": 1.2,
+    "crescent_scale": 0.7,
+    "crescent_pierce": 3,
+    "crescent_damage_base": 4,
+    "crescent_damage_per_level": 1,
+    "crescent_poise": 10
+  }
+}

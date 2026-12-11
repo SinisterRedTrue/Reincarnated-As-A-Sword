@@ -1,0 +1,4 @@
+{
+  "vertex": "veil:blit_screen",
+  "fragment": "intelligent_evolution:smoke/mask_preview"
+}

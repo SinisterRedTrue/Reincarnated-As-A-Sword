@@ -1,0 +1,15 @@
+{
+  "stages": [
+    {
+      "type": "veil:blit",
+      "shader": "intelligent_evolution:impact/monochrome",
+      "in": "minecraft:main"
+    }
+  ],
+  "textures": {
+    "MaskSampler": {
+      "type": "framebuffer",
+      "name": "intelligent_evolution:impact_mask"
+    }
+  }
+}

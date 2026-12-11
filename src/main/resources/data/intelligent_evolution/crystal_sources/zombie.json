@@ -1,0 +1,10 @@
+{
+  "entity": "#minecraft:zombies",
+  "rarity": "common",
+  "affinity": "none",
+  "evolution_xp": 5,
+  "rolls": [
+    { "stat": "attack_power", "amount": 0.05, "chance": 0.5 },
+    { "stat": "durability", "amount": 0.02, "chance": 0.3 }
+  ]
+}

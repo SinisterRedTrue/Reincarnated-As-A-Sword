@@ -1,0 +1,4 @@
+{
+  "vertex": "veil:blit_screen",
+  "fragment": "intelligent_evolution:vfx/distortion_apply"
+}

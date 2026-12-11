@@ -1,0 +1,11 @@
+{
+  "entity": "minecraft:blaze",
+  "rarity": "uncommon",
+  "affinity": "fire",
+  "evolution_xp": 25,
+  "rolls": [
+    { "skill": "intelligent_evolution:flame_blade", "chance": 0.35, "skill_xp": 40 },
+    { "stat": "fire_affinity", "amount": 0.05 },
+    { "stat": "magic_power", "amount": 0.05, "chance": 0.5 }
+  ]
+}

@@ -1,0 +1,340 @@
+package com.intelligentevolution.client.vfx;
+
+import com.intelligentevolution.client.render.BladeFrames;
+import com.intelligentevolution.client.vfx.emitter.BillboardEmitter;
+import com.intelligentevolution.client.vfx.emitter.LightEmitter;
+import com.intelligentevolution.client.vfx.emitter.MeshEmitter;
+import com.intelligentevolution.client.vfx.emitter.VfxEmitter;
+import com.intelligentevolution.client.vfx.geom.Meshes;
+import com.intelligentevolution.client.vfx.geom.VfxMesh;
+import com.intelligentevolution.client.vfx.timeline.Curve;
+import com.intelligentevolution.client.vfx.timeline.Ease;
+import com.intelligentevolution.vfx.VfxIds;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+
+import static com.intelligentevolution.client.vfx.VfxLibrary.fade;
+import static com.intelligentevolution.client.vfx.VfxLibrary.rgba;
+
+/**
+ * Magic crystal visuals. A resting crystal is a faceted shell (dissolve material: swirling, rim-lit, slightly see
+ * through) around a glowing energy core, bobbing and turning slowly, with a soft light. While a sword absorbs it the
+ * crystal lifts and spins faster, energy strands connect it to the sword's core gem, shell fragments split off and are
+ * drawn in, essence motes stream along curved paths, and the shell dissolves while the core collapses toward the sword.
+ * The finale (a flash on the sword's core) is the separate {@link VfxIds#CRYSTAL_ABSORBED} event.
+ */
+public final class CrystalVfx {
+    /** Model point of the sword's core gem (the geo model's {@code fx_core} bone), pixels. */
+    public static final float CORE_MODEL_Z = 3.7f;
+
+    /** What the visuals need to know about one crystal, read every frame. */
+    public interface View {
+        Vec3 centre(float partial);
+
+        int color();
+
+        int rarity();
+
+        /** 0..1 through the absorption, 0 when nobody absorbs it. */
+        float absorb(float partial);
+
+        /** The absorbing sword's core gem, or null. */
+        @Nullable Vec3 core(float partial);
+
+        /** False once the crystal is gone (absorbed, expired, out of range). */
+        boolean present();
+    }
+
+    public static Vec3 swordCore(Player player, float partial) {
+        return BladeFrames.get(player, partial).point(0f, CORE_MODEL_Z);
+    }
+
+    /** The long-lived effect of one crystal; it fades out by itself once {@link View#present()} turns false. */
+    public static VfxEffect crystal(View view, int seed) {
+        float size = com.intelligentevolution.crystal.CrystalRarity.byId(view.rarity()).size;
+        VfxEffect fx = new VfxEffect(VfxIds.CRYSTAL, 1.0e6f, seed).following(view::centre).cull(5f);
+        fx.add(new LightEmitter(0, 0, 0).brightness(Curve.f(0.9f)).radius(Curve.f(3.5f + size))
+                .color(Curve.of(Curve.COLOR, rgba(view.color(), 1f))));
+        fx.add(new CrystalEmitter(view, size));
+        return fx;
+    }
+
+    /** {@code /ie vfx play crystal}: a crystal standing for 5 s (a = rarity 0..2). */
+    static VfxEffect preview(VfxLibrary.Params p) {
+        int color = p.colorOr(0xB59CFF);
+        int rarity = Mth.clamp(Math.round(p.a()), 0, 2);
+        VfxEffect[] self = new VfxEffect[1];
+        Vec3 pos = p.pos().add(0, 0.6, 0);
+        self[0] = crystal(new View() {
+            public Vec3 centre(float partial) { return pos; }
+            public int color() { return color; }
+            public int rarity() { return rarity; }
+            public float absorb(float partial) { return 0f; }
+            public @Nullable Vec3 core(float partial) { return null; }
+            public boolean present() { return self[0] == null || self[0].time(0f) < 100f; }
+        }, p.seed());
+        return self[0];
+    }
+
+    /** Core flash on the sword when a crystal has been absorbed. scale = rarity size, colour = crystal colour. */
+    static VfxEffect absorbed(VfxLibrary.Params p) {
+        int color = p.colorOr(0xB59CFF);
+        VfxEffect fx = new VfxEffect(VfxIds.CRYSTAL_ABSORBED, 20, p.seed()).scale(Mth.clamp(p.scale(), 0.6f, 1.5f)).cull(4);
+        Player owner = AbilityVfx.owner(p);
+        if (owner != null) fx.following(partial -> swordCore(owner, partial));
+        else fx.at(p.pos());
+        fx.add(new LightEmitter(0, 0, 0).brightness(Curve.f(2.5f).key(0.25f, 1.5f).key(1f, 0f, Ease.QUAD_IN)).radius(Curve.f(6f))
+                .color(Curve.of(Curve.COLOR, rgba(color, 1))));
+        fx.add(new BillboardEmitter(VfxMaterial.SPRITE_ADD, 2).frames(1, 1, false).burst(1).speed(0, 0).life(5, 5)
+                .size(0.55f, 0.6f).spin(8).emission(1.8f).sizeOverLife(Curve.f(0.3f).key(0.25f, 1f, Ease.QUAD_OUT).key(1f, 0.1f))
+                .colorOverLife(Curve.color(1, 1, 1, 1).key(0.4f, rgba(color, 1f)).key(1f, rgba(color, 0f))));
+        fx.add(new MeshEmitter(Meshes.sphere(14, 9), VfxMaterial.ENERGY_CORE).uniformScale(Curve.f(0.06f).key(0.5f, 0.24f, Ease.EXPO_OUT))
+                .window(0f, 0.45f).color(fade(color, 0.6f, 0.1f)).emission(Curve.f(1.4f)));
+        fx.add(new MeshEmitter(Meshes.ring(AbilityVfx.segments(), 0.18f, 0f), VfxMaterial.ENERGY_CORE)
+                .uniformScale(Curve.f(0.15f).key(1f, 1.1f, Ease.EXPO_OUT)).window(0f, 0.55f).color(fade(color, 0.7f, 0f))
+                .rotation(Curve.v(new Vec3(0, 0, 0)).key(1f, new Vec3(0, 40, 0))).emission(Curve.f(2f)));
+        fx.add(new BillboardEmitter(VfxMaterial.SPRITE_ADD, 40).frames(0, 0, false).burst(22).cone(0, 1, 0, 180)
+                .speed(0.06f, 0.22f).life(8, 16).size(0.03f, 0.06f).gravity(-0.002f).drag(0.08f).stretch(1.6f).emission(2.2f)
+                .colorOverLife(Curve.color(1, 1, 1, 1).key(0.35f, rgba(color, 1)).key(1f, rgba(color, 0))));
+        return fx;
+    }
+
+    // ------------------------------------------------------------------------------------------------ the emitter
+
+    private static final int FRAGMENTS = 7, MOTES = 48, STRAND_SEGMENTS = 14;
+
+    /** Shell, core, fragments, strands and motes of one crystal, all driven by its {@link View}. */
+    static final class CrystalEmitter implements VfxEmitter {
+        private final View view;
+        private final float size;
+        private final VfxMesh shell, inner, fragment;
+        private final Vector3f[] fragDir = new Vector3f[FRAGMENTS];
+        private final Vector3f[] fragSpin = new Vector3f[FRAGMENTS];
+        // motes: start, control point, age, life
+        private final Vec3[] moteStart = new Vec3[MOTES], moteCtrl = new Vec3[MOTES];
+        private final float[] moteAge = new float[MOTES], moteLife = new float[MOTES];
+        private int motes;
+        /** Lift/spin falling back after an interrupted absorption. */
+        private float release;
+        private float lastAbsorb;
+        private int goneTicks = -1;
+        private float goneFrom;
+        private float spin;
+
+        CrystalEmitter(View view, float size) {
+            this.view = view;
+            this.size = size;
+            this.shell = Meshes.crystal(view.rarity(), false);
+            this.inner = Meshes.crystal(view.rarity(), true);
+            this.fragment = Meshes.crystalFragment();
+            RandomSource r = RandomSource.create(view.rarity() * 31L + view.color());
+            for (int i = 0; i < FRAGMENTS; i++) {
+                float a = Mth.TWO_PI * i / FRAGMENTS + r.nextFloat() * 0.5f;
+                float y = r.nextFloat() * 1.2f - 0.4f;
+                fragDir[i] = new Vector3f(Mth.sin(a), y, Mth.cos(a)).normalize();
+                fragSpin[i] = new Vector3f(r.nextFloat() - 0.5f, r.nextFloat() - 0.5f, r.nextFloat() - 0.5f).normalize();
+            }
+        }
+
+        @Override
+        public void tick(VfxEffect fx) {
+            float a = view.absorb(1f);
+            if (a <= 0f && lastAbsorb > 0f) release = Math.max(release, lastAbsorb);
+            release = Math.max(0f, release - 0.12f);
+            lastAbsorb = a;
+            spin += 1.5f + 30f * a * a;
+            if (goneTicks >= 0) goneTicks++;
+            else if (!view.present()) {
+                goneTicks = 0;
+                goneFrom = dissolveAt(lastAbsorb);
+                fx.stop();
+            }
+            // essence motes
+            for (int i = 0; i < motes; i++) {
+                if (++moteAge[i] >= moteLife[i]) {
+                    int last = --motes;
+                    moteStart[i] = moteStart[last]; moteCtrl[i] = moteCtrl[last]; moteAge[i] = moteAge[last]; moteLife[i] = moteLife[last];
+                    i--;
+                }
+            }
+            if (a > 0.05f && a < 0.95f && view.core(1f) != null && goneTicks < 0) {
+                int n = Math.max(1, Math.round(3 * VfxQuality.current().emissionScale()));
+                Vec3 c = shellCentre(fx, 1f, a);
+                for (int k = 0; k < n && motes < MOTES; k++) {
+                    Vec3 d = new Vec3(fx.random.nextGaussian(), fx.random.nextGaussian(), fx.random.nextGaussian()).normalize();
+                    moteStart[motes] = c.add(d.scale(0.16 * size));
+                    moteCtrl[motes] = c.add(d.scale(0.6 + fx.random.nextFloat() * 0.4)).add(0, 0.25, 0);
+                    moteAge[motes] = 0;
+                    moteLife[motes] = 9 + fx.random.nextInt(6);
+                    motes++;
+                }
+            }
+        }
+
+        @Override
+        public boolean finished(VfxEffect fx) {
+            return goneTicks > 8 && motes == 0;
+        }
+
+        private static float dissolveAt(float a) {
+            return a < 0.55f ? 0f : Ease.QUAD_IN.apply((a - 0.55f) / 0.45f);
+        }
+
+        /** Crystal centre including the absorption lift and the idle bob. */
+        private Vec3 shellCentre(VfxEffect fx, float partial, float a) {
+            float lifted = Math.max(a, release);
+            double lift = Ease.CUBIC_OUT.apply(Math.min(1f, lifted / 0.25f)) * 0.5;
+            double bob = Mth.sin(fx.time(partial) * 0.08f) * 0.04 * (1f - Math.min(1f, lifted * 4f));
+            return fx.origin(partial).add(0, lift + bob, 0);
+        }
+
+        @Override
+        public void render(VfxEffect fx, VfxRenderContext ctx) {
+            float partial = ctx.partial;
+            boolean gone = goneTicks >= 0;
+            float a = gone ? lastAbsorb : view.absorb(partial);
+            Vec3 centre = shellCentre(fx, partial, a);
+            @Nullable Vec3 core = gone ? null : view.core(partial);
+            float time = fx.time(partial);
+            int color = view.color();
+
+            float dissolve = gone ? Mth.lerp(Math.min(1f, (goneTicks + partial) / 8f), goneFrom, 1f) : dissolveAt(a);
+            float yaw = (spin + (1.5f + 30f * a * a) * partial) * Mth.DEG_TO_RAD;
+            Quaternionf rot = new Quaternionf().rotateY(yaw).rotateZ(Mth.sin(time * 0.05f) * 0.08f);
+
+            // shell
+            if (dissolve < 0.999f) {
+                drawMesh(ctx, fx, shell, VfxMaterial.DISSOLVE, centre, rot, size, rgba(color, 0.82f), 1.6f, dissolve, 0);
+            }
+            // core: pulses up, then collapses toward the sword
+            float collapse = a < 0.75f ? 0f : (a - 0.75f) / 0.25f;
+            float coreScale = size * (gone ? Math.max(0f, 1f - (goneTicks + partial) / 6f) : 1f)
+                    * (1f + 0.15f * Mth.sin(a * Mth.PI) - 0.85f * collapse) * (0.92f + 0.08f * Mth.sin(time * 0.3f));
+            Vec3 corePos = core != null && collapse > 0f ? centre.lerp(core, 0.45 * Ease.QUAD_IN.apply(collapse)) : centre;
+            if (coreScale > 0.01f) {
+                drawMesh(ctx, fx, inner, VfxMaterial.ENERGY_CORE, corePos, rot, coreScale, rgba(color, 1f), 1.4f + 1.2f * a, 0f, 7);
+            }
+            if (core != null && a > 0f) {
+                renderFragments(ctx, fx, centre, core, a, color);
+                renderStrands(ctx, fx, centre, core, a, color, time);
+            }
+            renderMotes(ctx, fx, core, color);
+        }
+
+        private void renderFragments(VfxRenderContext ctx, VfxEffect fx, Vec3 centre, Vec3 core, float a, int color) {
+            float f = (a - 0.3f) / 0.6f;
+            if (f <= 0f || f >= 1f) return;
+            for (int i = 0; i < FRAGMENTS; i++) {
+                Vector3f d = fragDir[i];
+                Vec3 out = centre.add(d.x * (0.16 + 0.35 * Ease.CUBIC_OUT.apply(Math.min(1f, f / 0.35f))) * size,
+                        d.y * 0.3 * size, d.z * (0.16 + 0.35 * Ease.CUBIC_OUT.apply(Math.min(1f, f / 0.35f))) * size);
+                Vec3 pos = out;
+                float s = size;
+                if (f > 0.35f) {
+                    float t = (float) Math.pow((f - 0.35f) / 0.65f, 1.6);
+                    Vec3 ctrl = out.add(d.x * 0.4, 0.3, d.z * 0.4);
+                    pos = bezier(out, ctrl, core, t);
+                    s = size * (1f - 0.7f * t);
+                }
+                Quaternionf r = new Quaternionf().rotateAxis(f * 9f + i, fragSpin[i].x, fragSpin[i].y, fragSpin[i].z);
+                float alpha = f > 0.85f ? (1f - f) / 0.15f : 1f;
+                drawMesh(ctx, fx, fragment, VfxMaterial.DISSOLVE, pos, r, s, rgba(color, 0.85f * alpha), 1.6f, 0f, 13 + i);
+            }
+        }
+
+        private void renderStrands(VfxRenderContext ctx, VfxEffect fx, Vec3 from, Vec3 to, float a, int color, float time) {
+            float alpha = Math.min(1f, a / 0.12f) * (a > 0.92f ? Math.max(0f, (1f - a) / 0.08f) : 1f);
+            if (alpha <= 0.01f) return;
+            Vec3 d = to.subtract(from);
+            double len = d.length();
+            if (len < 0.05) return;
+            Vec3 dn = d.scale(1.0 / len);
+            Vec3 side = dn.cross(new Vec3(0, 1, 0));
+            if (side.lengthSqr() < 1.0e-4) side = new Vec3(1, 0, 0);
+            side = side.normalize();
+            Vec3 up = side.cross(dn).normalize();
+            ctx.shade(2.2f, 0f, fx.seed + 21, time, 1f);
+            VertexConsumer vc = ctx.buffer(VfxMaterial.ENERGY_CORE);
+            Vector4f col = rgba(color, 0.9f * alpha);
+            Vector3f n = new Vector3f(0, 1, 0);
+            for (int k = 0; k < 3; k++) {
+                double phi = time * 0.15 + k * 2.094;
+                Vec3 bend = side.scale(Math.cos(phi)).add(up.scale(Math.sin(phi))).scale(len * 0.22);
+                Vec3 ctrl = from.add(d.scale(0.5)).add(bend);
+                Vec3 prev = null, prevW = null;
+                float prevS = 0f;
+                for (int i = 0; i <= STRAND_SEGMENTS; i++) {
+                    float s = (float) i / STRAND_SEGMENTS;
+                    Vec3 p = bezier(from, ctrl, to, s);
+                    double wobble = Mth.sin(time * 0.9f + k * 3f + s * 11f) * 0.035 * Mth.sin(s * Mth.PI);
+                    p = p.add(up.scale(wobble));
+                    Vec3 next = bezier(from, ctrl, to, Math.min(1f, s + 0.02f));
+                    Vec3 tangent = next.subtract(p);
+                    if (tangent.lengthSqr() < 1.0e-8) tangent = dn;
+                    Vec3 w = tangent.cross(ctx.toCamera(p));
+                    w = w.lengthSqr() < 1.0e-8 ? side : w.normalize();
+                    w = w.scale(0.03 * (0.6 + 0.4 * Mth.sin(s * Mth.PI)) * (0.85 + 0.15 * Mth.sin(time * 1.7f + k)));
+                    if (prev != null) {
+                        ctx.quad(vc, prev.subtract(prevW), prev.add(prevW), p.add(w), p.subtract(w), col, prevS, 0f, s, 1f, n);
+                    }
+                    prev = p;
+                    prevW = w;
+                    prevS = s;
+                }
+            }
+        }
+
+        private void renderMotes(VfxRenderContext ctx, VfxEffect fx, @Nullable Vec3 core, int color) {
+            if (motes == 0) return;
+            ctx.shade(2.4f, 0f, fx.seed, fx.time(ctx.partial), 1f);
+            VertexConsumer vc = ctx.buffer(VfxMaterial.SPRITE_ADD);
+            float cell = 1f / VfxMaterial.SHEET_SIZE;
+            Vector3f n = new Vector3f(0, 1, 0);
+            for (int i = 0; i < motes; i++) {
+                Vec3 target = core != null ? core : moteCtrl[i];
+                float t = Math.min(1f, (moteAge[i] + ctx.partial) / moteLife[i]);
+                Vec3 p = bezier(moteStart[i], moteCtrl[i], target, (float) Math.pow(t, 1.5));
+                Vec3 q = bezier(moteStart[i], moteCtrl[i], target, (float) Math.pow(Math.max(0f, t - 0.07f), 1.5));
+                Vec3 along = p.subtract(q);
+                Vec3 w = along.cross(ctx.toCamera(p));
+                w = w.lengthSqr() < 1.0e-8 ? new Vec3(ctx.left.x(), ctx.left.y(), ctx.left.z()) : w.normalize();
+                w = w.scale(0.025);
+                Vec3 head = p.add(along.normalize().scale(0.02));
+                Vector4f col = t < 0.5f ? new Vector4f(1, 1, 1, 1) : rgba(color, 1f - (t - 0.5f) * 1.6f);
+                ctx.quad(vc, q.subtract(w), q.add(w), head.add(w), head.subtract(w), col, 0f, 0f, cell, cell, n);
+            }
+        }
+
+        private static Vec3 bezier(Vec3 a, Vec3 b, Vec3 c, float t) {
+            float u = 1f - t;
+            return a.scale(u * u).add(b.scale(2 * u * t)).add(c.scale(t * t));
+        }
+
+        /** Draws {@code mesh} at {@code pos}, rotated and uniformly scaled, with one material and colour. */
+        private static void drawMesh(VfxRenderContext ctx, VfxEffect fx, VfxMesh mesh, VfxMaterial material, Vec3 pos,
+                                     Quaternionf rot, float scale, Vector4f color, float emission, float param, int seedOffset) {
+            if (color.w <= 0.003f) return;
+            ctx.shade(emission, param, fx.seed + seedOffset, fx.time(ctx.partial), material.additive() ? 1f : Math.max(fx.light, 0.55f));
+            VertexConsumer vc = ctx.buffer(material);
+            Vector3f p = new Vector3f(), nrm = new Vector3f();
+            Vector4f c = new Vector4f();
+            int count = mesh.vertexCount();
+            for (int i = 0; i < count; i++) {
+                rot.transform(p.set(mesh.get(i, 0), mesh.get(i, 1), mesh.get(i, 2)).mul(scale));
+                rot.transform(nrm.set(mesh.get(i, 5), mesh.get(i, 6), mesh.get(i, 7)));
+                c.set(color.x, color.y, color.z, color.w * mesh.get(i, 8));
+                ctx.vertex(vc, pos.x + p.x, pos.y + p.y, pos.z + p.z, c, mesh.get(i, 3), mesh.get(i, 4), nrm.x, nrm.y, nrm.z);
+            }
+            ctx.countQuads(count / 4);
+        }
+    }
+
+    private CrystalVfx() {}
+}

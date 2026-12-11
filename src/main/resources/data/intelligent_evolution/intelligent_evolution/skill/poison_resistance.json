@@ -1,0 +1,6 @@
+{
+  "element": "poison",
+  "mana_cost": 0,
+  "cooldown_ticks": 0,
+  "passive": true
+}

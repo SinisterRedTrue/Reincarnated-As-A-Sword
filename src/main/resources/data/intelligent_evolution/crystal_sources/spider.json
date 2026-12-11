@@ -1,0 +1,9 @@
+{
+  "entity": "minecraft:spider",
+  "rarity": "common",
+  "affinity": "poison",
+  "evolution_xp": 8,
+  "rolls": [
+    { "skill": "intelligent_evolution:poison_resistance", "chance": 0.25, "skill_xp": 25 }
+  ]
+}

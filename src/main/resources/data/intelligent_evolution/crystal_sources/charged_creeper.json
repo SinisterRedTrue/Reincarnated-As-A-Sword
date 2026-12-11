@@ -1,0 +1,11 @@
+{
+  "entity": "minecraft:creeper",
+  "requires": "charged",
+  "rarity": "rare",
+  "affinity": "lightning",
+  "evolution_xp": 60,
+  "rolls": [
+    { "skill": "intelligent_evolution:thunder_acceleration", "chance": 0.6, "skill_xp": 60 },
+    { "stat": "lightning_affinity", "amount": 0.1 }
+  ]
+}

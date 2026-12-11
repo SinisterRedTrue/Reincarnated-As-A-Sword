@@ -1,0 +1,10 @@
+{
+  "entity": "minecraft:creeper",
+  "rarity": "common",
+  "affinity": "lightning",
+  "evolution_xp": 10,
+  "rolls": [
+    { "skill": "intelligent_evolution:thunder_acceleration", "chance": 0.03, "skill_xp": 15 },
+    { "stat": "lightning_affinity", "amount": 0.02, "chance": 0.5 }
+  ]
+}

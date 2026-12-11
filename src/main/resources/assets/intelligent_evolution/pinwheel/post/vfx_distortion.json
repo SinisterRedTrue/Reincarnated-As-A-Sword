@@ -1,0 +1,16 @@
+{
+  "stages": [
+    {
+      "type": "veil:blit",
+      "shader": "intelligent_evolution:vfx/distortion_apply",
+      "in": "minecraft:main",
+      "clear": false
+    }
+  ],
+  "textures": {
+    "DistortionSampler": {
+      "type": "framebuffer",
+      "name": "intelligent_evolution:vfx_distortion"
+    }
+  }
+}

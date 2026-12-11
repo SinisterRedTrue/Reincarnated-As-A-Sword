@@ -1,0 +1,23 @@
+{
+  "element": "wind",
+  "mana_cost": 20,
+  "cooldown_ticks": 60,
+  "attacks": [
+    "intelligent_evolution:air_slash_horizontal",
+    "intelligent_evolution:air_slash_diagonal"
+  ],
+  "params": {
+    "damage_base": 6,
+    "damage_per_level": 1.5,
+    "range": 16,
+    "speed": 1.6,
+    "pierce": 3,
+    "twin_level": 3,
+    "twin_roll": 35,
+    "diagonal_roll": 35,
+    "poise_damage": 8,
+    "knockback": 0.5,
+    "crit_multiplier": 1.5,
+    "spawn_ahead": 0.8
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "entity": "minecraft:breeze",
+  "rarity": "uncommon",
+  "affinity": "wind",
+  "evolution_xp": 30,
+  "rolls": [
+    { "skill": "intelligent_evolution:air_slash", "chance": 0.35, "skill_xp": 40 },
+    { "stat": "wind_affinity", "amount": 0.05 }
+  ]
+}

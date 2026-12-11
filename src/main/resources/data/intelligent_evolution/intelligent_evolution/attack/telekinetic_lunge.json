@@ -1,0 +1,93 @@
+{
+  "phases": {
+    "anticipation": 1,
+    "windup": 2,
+    "acceleration": 1,
+    "active": 6,
+    "impact": 1,
+    "follow_through": 2,
+    "recovery": 5
+  },
+  "damage": 7,
+  "poise_damage": 10,
+  "knockback": 0.9,
+  "lift": 0.15,
+  "cancel_after": 14,
+  "combo_window": 0,
+  "impact_tier": 2,
+  "keyframes": [
+    {
+      "tick": 0,
+      "angle": 0,
+      "radius": 0,
+      "height": 0,
+      "yaw": 0,
+      "pitch": -70,
+      "roll": 0,
+      "ease": "linear"
+    },
+    {
+      "tick": 1,
+      "radius": 0.0,
+      "height": 0.05,
+      "pitch": -5,
+      "ease": "out"
+    },
+    {
+      "tick": 3,
+      "radius": -0.2,
+      "height": 0.0,
+      "pitch": 0,
+      "roll": 20,
+      "ease": "in_out"
+    },
+    {
+      "tick": 4,
+      "radius": 0.9,
+      "height": 0.0,
+      "pitch": 0,
+      "roll": 0,
+      "ease": "in"
+    },
+    {
+      "tick": 10,
+      "radius": 1.0,
+      "height": 0.0,
+      "pitch": 0,
+      "roll": 0,
+      "ease": "linear"
+    },
+    {
+      "tick": 11,
+      "radius": 1.3,
+      "height": 0.0,
+      "pitch": 0,
+      "roll": 30,
+      "ease": "out"
+    },
+    {
+      "tick": 13,
+      "radius": 0.8,
+      "height": 0.0,
+      "pitch": -20,
+      "roll": 20,
+      "ease": "out"
+    },
+    {
+      "tick": 18,
+      "angle": 0,
+      "radius": 0,
+      "height": 0,
+      "yaw": 0,
+      "pitch": -70,
+      "roll": 0,
+      "ease": "in_out"
+    }
+  ],
+  "telekinesis_cost": 25,
+  "dash": {
+    "start": 4,
+    "end": 10,
+    "distance": 7.0
+  }
+}

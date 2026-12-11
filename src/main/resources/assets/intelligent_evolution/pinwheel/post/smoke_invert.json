@@ -1,0 +1,10 @@
+{
+  "stages": [
+    {
+      "type": "veil:blit",
+      "shader": "intelligent_evolution:smoke/invert",
+      "in": "minecraft:main",
+      "clear": false
+    }
+  ]
+}
