@@ -158,7 +158,8 @@ public final class ThunderAcceleration {
             cast.hit.add(e.getId());
             int tier = cast.firstHit ? SwordCombat.TIER_MAJOR : SwordCombat.TIER_HEAVY;
             SwordCombat.HitSpec spec = new SwordCombat.HitSpec(damage, IEDamageTypes.SWORD_MAGIC, 0.8f, 0.2f,
-                    cast.def.param("poise_damage", 20f), tier, 0, false, AbilityService.THUNDER_COLOR);
+                    cast.def.param("poise_damage", 20f), tier, com.intelligentevolution.network.HitConfirmedPayload.THUNDER,
+                    false, AbilityService.THUNDER_COLOR);
             if (SwordCombat.applyHit(player, (LivingEntity) e, spec, cast.dir) >= 0) {
                 cast.firstHit = false;
                 cast.dashHits++;
@@ -184,7 +185,8 @@ public final class ThunderAcceleration {
         for (Entity e : level.getEntities(player, box.bounds(), ThunderAcceleration::targetable)) {
             if (player.isAlliedTo(e) || !box.intersects(e.getBoundingBox())) continue;
             SwordCombat.HitSpec spec = new SwordCombat.HitSpec(damage, IEDamageTypes.SWORD_MAGIC, 0.3f, 0.1f,
-                    cast.def.param("discharge_poise", 6f), SwordCombat.TIER_LIGHT, 0, false, AbilityService.THUNDER_COLOR);
+                    cast.def.param("discharge_poise", 6f), SwordCombat.TIER_LIGHT,
+                    com.intelligentevolution.network.HitConfirmedPayload.THUNDER, false, AbilityService.THUNDER_COLOR);
             if (SwordCombat.applyHit(player, (LivingEntity) e, spec, back) >= 0) cast.dischargeHits++;
         }
     }

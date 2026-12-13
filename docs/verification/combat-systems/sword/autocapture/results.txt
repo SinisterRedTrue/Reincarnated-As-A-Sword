@@ -1,0 +1,4 @@
+PASS Sword client is mounted at Stage II over TCP
+INFO sword_observer_stage_ii_left_contact camera (16.035552740097046, 67.89249813556671, 13.38151228427887) player (12.5, 66.79999995231628, 12.5)
+SHOT screenshots/sword_observer_stage_ii_left_contact.png
+PASS Sword observing the remote Wielder aligned Stage II left contact (15 frames, start tick 416, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)

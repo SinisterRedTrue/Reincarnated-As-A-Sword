@@ -2,7 +2,10 @@ package com.intelligentevolution.client.fx;
 
 import com.intelligentevolution.IntelligentEvolution;
 import com.intelligentevolution.client.render.IERenderTypes;
+import com.intelligentevolution.client.vfx.geom.Meshes;
+import com.intelligentevolution.crystal.MagicCrystalEntity;
 import com.intelligentevolution.config.IEClientConfig;
+import com.intelligentevolution.vfx.ImpactLibrary;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -32,16 +35,19 @@ import org.joml.Vector4f;
  */
 public final class ImpactFrame {
     public static final ResourceLocation PIPELINE = IntelligentEvolution.id("impact_monochrome");
+    public static final int RESONANT = 2, SEVERANCE = 3, TELEKINETIC = 4, PARRY = 5, CRYSTAL = 6;
     public static final long HOLD_MS = 40, FADE_MS = 120;
     private static final int HOLD_FRAMES = 2;
 
     private static final ImpactArbiter ARBITER = new ImpactArbiter();
     private static @Nullable ImpactArbiter.Request current;
+    private static @Nullable ImpactLibrary.Profile profile;
     private static long startMs;
     private static int frames;
     private static boolean pipelineOn;
     private static @Nullable MultiBufferSource.BufferSource maskBuffers;
     private static int seed;
+    private static final com.intelligentevolution.client.vfx.geom.VfxMesh RARE_MASK = Meshes.crystal(2, false);
 
     /** Dev capture: keep the frame at full strength until cleared, so a screenshot can catch it. */
     public static boolean debugHold;
@@ -67,6 +73,10 @@ public final class ImpactFrame {
         return current;
     }
 
+    public static int renderedFrames() {
+        return frames;
+    }
+
     /** Ends any running frame and forgets the cooldown (dev command and capture). */
     public static void reset() {
         end();
@@ -85,6 +95,8 @@ public final class ImpactFrame {
         long now = Util.getMillis();
         ImpactArbiter.Request next = ARBITER.poll(now, current != null);
         if (next != null) {
+            profile = ImpactLibrary.profile(mc.level.registryAccess(), next.style());
+            if (profile == null) return;
             current = next;
             startMs = now;
             frames = 0;
@@ -110,16 +122,21 @@ public final class ImpactFrame {
     }
 
     private static float envelope(long now) {
-        if (debugHold || frames < HOLD_FRAMES) return 1f;
+        if (debugHold) return 1f;
         long t = now - startMs;
-        if (t < HOLD_MS) return 1f;
-        float f = 1f - (t - HOLD_MS) / (float) FADE_MS;
+        if (profile.fadeInMs() > 0 && t < profile.fadeInMs()) {
+            return Math.max(0.16f, (t + 1f) / profile.fadeInMs());
+        }
+        long release = profile.fadeInMs() + profile.holdMs();
+        if (t < release || frames < HOLD_FRAMES) return 1f;
+        float f = 1f - (t - release) / (float) profile.fadeOutMs();
         if (f <= 0f) return 0f;
         return f * f * (3f - 2f * f);
     }
 
     private static void end() {
         current = null;
+        profile = null;
         lastStrength = 0f;
         if (pipelineOn) {
             VeilRenderSystem.renderer().getPostProcessingManager().remove(PIPELINE);
@@ -137,7 +154,13 @@ public final class ImpactFrame {
         Vec3 cam = event.getCamera().getPosition();
         EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
         PoseStack pose = event.getPoseStack();
-        for (int id : new int[]{current.attackerId(), current.targetId()}) {
+        int[] subjects = switch (profile.subjects()) {
+            case ATTACKER -> new int[]{current.attackerId()};
+            case TARGET -> new int[]{current.targetId()};
+            case BOTH -> new int[]{current.attackerId(), current.targetId()};
+            case NONE -> new int[0];
+        };
+        for (int id : subjects) {
             Entity e = id < 0 ? null : mc.level.getEntity(id);
             if (e == null || e.isRemoved()) continue;
             // The local player in first person would be drawn around the camera and fill the screen.
@@ -145,8 +168,19 @@ public final class ImpactFrame {
             Vec3 p = e.getPosition(partial);
             pose.pushPose();
             pose.translate(p.x - cam.x, p.y - cam.y, p.z - cam.z);
-            dispatcher.getRenderer(e).render(e, e.getViewYRot(partial), partial, pose, redirect,
-                    dispatcher.getPackedLightCoords(e, partial));
+            if (e instanceof MagicCrystalEntity crystal) {
+                pose.translate(0, MagicCrystalEntity.CENTRE_HEIGHT, 0);
+                pose.scale(crystal.rarity().size, crystal.rarity().size, crystal.rarity().size);
+                VertexConsumer mesh = redirect.getBuffer(IERenderTypes.SILHOUETTE_MASK);
+                for (int i = 0; i < RARE_MASK.vertexCount(); i++) {
+                    mesh.addVertex(pose.last().pose(), RARE_MASK.get(i, 0), RARE_MASK.get(i, 1), RARE_MASK.get(i, 2))
+                            .setColor(-1).setUv(RARE_MASK.get(i, 3), RARE_MASK.get(i, 4))
+                            .setOverlay(0).setLight(0).setNormal(0, 1, 0);
+                }
+            } else {
+                dispatcher.getRenderer(e).render(e, e.getViewYRot(partial), partial, pose, redirect,
+                        dispatcher.getPackedLightCoords(e, partial));
+            }
             pose.popPose();
         }
         maskBuffers.endBatch(IERenderTypes.SILHOUETTE_MASK);
@@ -156,7 +190,8 @@ public final class ImpactFrame {
     private static void setUniforms(Minecraft mc, PostPipeline pipeline, RenderLevelStageEvent event, float envelope) {
         boolean reduced = IEClientConfig.REDUCED_FLASHING.get();
         // Intensity 0.75 (the default) and above is the full effect; lower values let the normal frame show through.
-        float strength = envelope * Math.min(1f, (float) (IEClientConfig.IMPACT_FRAME_INTENSITY.get() / 0.75));
+        float strength = envelope * profile.intensity() * Math.min(1f, (float) (IEClientConfig.IMPACT_FRAME_INTENSITY.get() / 0.75));
+        if (reduced) strength *= profile.reducedStrength();
         lastStrength = strength;
         Vec3 cam = event.getCamera().getPosition();
         ImpactArbiter.Request r = current;
@@ -180,17 +215,33 @@ public final class ImpactFrame {
                 radial = 1f - Math.min(1f, Math.max(0f, (len - 0.08f) / 0.12f));
             }
         }
+        switch (profile.direction()) {
+            case HORIZONTAL -> { dx = Math.copySign(1f, dx); dy = 0f; radial = 0f; }
+            case VERTICAL -> { dx = 0f; dy = Math.copySign(1f, dy); radial = 0f; }
+            case RADIAL -> radial = 1f;
+            case HIT -> {}
+        }
         pipeline.getUniformSafe("Strength").setFloat(strength);
-        pipeline.getUniformSafe("Variant").setFloat(r.variant());
+        pipeline.getUniformSafe("Variant").setFloat(profile.pattern());
+        pipeline.getUniformSafe("PaletteInk").setVector(red(profile.ink()), green(profile.ink()), blue(profile.ink()));
+        pipeline.getUniformSafe("PaletteLight").setVector(red(profile.light()), green(profile.light()), blue(profile.light()));
+        pipeline.getUniformSafe("PaletteAccent").setVector(red(profile.accent()), green(profile.accent()), blue(profile.accent()));
+        pipeline.getUniformSafe("Fragmentation").setFloat(profile.fragmentation() * (reduced ? 0.65f : 1f));
         pipeline.getUniformSafe("Flash").setFloat(reduced ? 0.62f : 0.96f);
         pipeline.getUniformSafe("Ink").setFloat(reduced ? 0.16f : 0.02f);
         pipeline.getUniformSafe("Contrast").setFloat(reduced ? 0.55f : 1f);
         pipeline.getUniformSafe("HitPos").setVector(hx, hy);
         pipeline.getUniformSafe("HitDir").setVector(dx, dy);
         pipeline.getUniformSafe("Radial").setFloat(radial);
+        float motion = IEClientConfig.REDUCED_CAMERA_MOTION.get() ? 0f : Math.min(1f, IEClientConfig.DISTORTION.get().floatValue());
+        pipeline.getUniformSafe("Motion").setFloat(motion * profile.distortion());
         pipeline.getUniformSafe("Seed").setFloat(seed);
         pipeline.getUniformSafe("Far").setFloat(mc.gameRenderer.getDepthFar());
     }
+
+    private static float red(int rgb) { return (rgb >> 16 & 255) / 255f; }
+    private static float green(int rgb) { return (rgb >> 8 & 255) / 255f; }
+    private static float blue(int rgb) { return (rgb & 255) / 255f; }
 
     /** Camera-relative point → screen uv (0..1), or null behind the camera. */
     private static float @Nullable [] toScreen(Matrix4f view, Matrix4f proj, Vec3 rel) {

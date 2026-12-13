@@ -36,6 +36,7 @@ public final class SwordFormService {
     public static boolean reincarnate(ServerPlayer player) {
         SwordForm form = form(player);
         if (form.active()) return false;
+        com.intelligentevolution.resonance.ResonanceService.clearSession(player);
         data(player).refill();
         syncData(player);
         player.setData(IEAttachments.SWORD_FORM, form.withActive(true));
@@ -48,6 +49,7 @@ public final class SwordFormService {
     public static boolean revert(ServerPlayer player) {
         SwordForm form = form(player);
         if (!form.active()) return false;
+        com.intelligentevolution.resonance.ResonanceService.clearSession(player);
         player.setData(IEAttachments.SWORD_FORM, form.withActive(false));
         IntelligentEvolution.LOGGER.info("{} reverted to human form", player.getGameProfile().getName());
         return true;
@@ -55,6 +57,7 @@ public final class SwordFormService {
 
     /** Wipes all sword progression and form state back to a fresh human. */
     public static void reset(ServerPlayer player) {
+        com.intelligentevolution.resonance.ResonanceService.clearSession(player);
         player.setData(IEAttachments.SWORD_DATA, new SwordData());
         player.setData(IEAttachments.SWORD_FORM, SwordForm.HUMAN);
     }

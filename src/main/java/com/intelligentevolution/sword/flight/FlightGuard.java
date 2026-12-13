@@ -4,6 +4,7 @@ import com.intelligentevolution.IntelligentEvolution;
 import com.intelligentevolution.config.IEConfig;
 import com.intelligentevolution.registry.IEAttachments;
 import com.intelligentevolution.sword.SwordFormService;
+import com.intelligentevolution.sword.resources.SwordResources;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
@@ -38,6 +39,9 @@ public final class FlightGuard {
         final SpeedBudget budget = new SpeedBudget();
         int corrections;
         double smoothedSpeed;
+        double smoothedClimb;
+        int stalledDescentTicks;
+        double emergencyCeiling = Double.NaN;
         int boostGrace;
         double dashAllowance;
         int dashTicks;
@@ -46,11 +50,18 @@ public final class FlightGuard {
             lastAccepted = null;
             budget.reset();
             smoothedSpeed = 0;
+            smoothedClimb = 0;
+            stalledDescentTicks = 0;
+            emergencyCeiling = Double.NaN;
         }
 
         /** Speed in blocks per tick, smoothed over a few ticks. */
         public double smoothedSpeed() {
             return smoothedSpeed;
+        }
+
+        public double smoothedClimb() {
+            return smoothedClimb;
         }
 
         public void startBoostGrace() {
@@ -79,8 +90,11 @@ public final class FlightGuard {
      * has telekinesis (or just ran out, see {@link #BOOST_GRACE_TICKS}), otherwise cruise speed.
      */
     public static double allowedPerTick(ServerPlayer player, State state) {
-        boolean mayBoost = SwordFormService.data(player).telekinesis() > 0f || state.boostGrace > 0;
-        double cap = mayBoost ? IEConfig.BOOST_SPEED.get() : IEConfig.CRUISE_SPEED.get();
+        boolean exhausted = SwordResources.exhausted(player);
+        boolean mayBoost = !exhausted && (SwordFormService.data(player).telekinesis() > 0f
+                || SwordResources.bypassFlightLimit(player)) || state.boostGrace > 0;
+        double cap = mayBoost ? IEConfig.BOOST_SPEED.get() : exhausted ? 0.26 : IEConfig.CRUISE_SPEED.get();
+        cap *= com.intelligentevolution.resonance.ResonanceService.movement(player);
         if (state.dashTicks > 0) cap = Math.max(cap, state.dashAllowance);
         return cap * IEConfig.SPEED_TOLERANCE.get();
     }
@@ -97,15 +111,18 @@ public final class FlightGuard {
             state.lastAccepted = pos;
             return;
         }
-        double moved = pos.distanceTo(state.lastAccepted);
+        Vec3 movement = pos.subtract(state.lastAccepted);
+        double moved = movement.length();
         if (moved > TELEPORT_DISTANCE) {
             state.rebaseline();
             state.lastAccepted = pos;
             return;
         }
         state.smoothedSpeed += (moved - state.smoothedSpeed) * SPEED_SMOOTHING;
+        state.smoothedClimb += (movement.y - state.smoothedClimb) * SPEED_SMOOTHING;
         if (state.boostGrace > 0) state.boostGrace--;
         if (state.dashTicks > 0) state.dashTicks--;
+        if (forceDescent(player, state, movement)) return;
         if (state.budget.consume(moved, allowedPerTick(player, state))) {
             state.lastAccepted = pos;
             return;
@@ -114,8 +131,36 @@ public final class FlightGuard {
         Vec3 back = state.lastAccepted;
         IntelligentEvolution.LOGGER.warn("{} flew too fast as a sword ({} blocks in one tick); moved back",
                 player.getGameProfile().getName(), String.format("%.2f", moved));
-        player.connection.teleport(back.x, back.y, back.z, player.getYRot(), player.getXRot());
+        correct(player, back);
         state.budget.reset();
+    }
+
+    private static boolean forceDescent(ServerPlayer player, State state, Vec3 movement) {
+        if (!SwordResources.exhausted(player) || state.dashTicks > 0 || state.boostGrace > 0 || FlightModel.hasSupport(player)) {
+            state.stalledDescentTicks = 0;
+            state.emergencyCeiling = Double.NaN;
+            return false;
+        }
+        Vec3 back = state.lastAccepted;
+        if (Double.isNaN(state.emergencyCeiling)) state.emergencyCeiling = back.y + 0.12;
+        state.emergencyCeiling = Math.min(state.emergencyCeiling, back.y + 0.12);
+        state.stalledDescentTicks = movement.y < -0.02 ? 0 : state.stalledDescentTicks + 1;
+        if (player.getY() <= state.emergencyCeiling && state.stalledDescentTicks < 12) return false;
+        double y = Math.min(back.y, player.getY());
+        double step = FlightModel.EMERGENCY_DESCENT;
+        if (player.level().noCollision(player, player.getBoundingBox().move(
+                back.x - player.getX(), y - player.getY() + step, back.z - player.getZ()))) y += step;
+        state.lastAccepted = new Vec3(back.x, y, back.z);
+        state.stalledDescentTicks = 0;
+        state.corrections++;
+        correct(player, state.lastAccepted);
+        state.budget.reset();
+        return true;
+    }
+
+    private static void correct(ServerPlayer player, Vec3 target) {
+        if (player.connection == null) player.setPos(target);
+        else player.connection.teleport(target.x, target.y, target.z, player.getYRot(), player.getXRot());
     }
 
     public static int corrections(ServerPlayer player) {

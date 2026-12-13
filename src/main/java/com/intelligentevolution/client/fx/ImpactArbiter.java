@@ -1,5 +1,7 @@
 package com.intelligentevolution.client.fx;
 
+import com.intelligentevolution.vfx.ImpactLibrary;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -9,9 +11,14 @@ import org.jetbrains.annotations.Nullable;
 public final class ImpactArbiter {
     public static final long MIN_GAP_MS = 400;
 
-    /** A requested impact frame. variant 0 = monochrome, 1 = fire. */
+    /** A requested impact frame. The style IDs are defined by the compositor. */
     public record Request(int tier, int variant, int attackerId, int targetId, double x, double y, double z,
-                          double dirX, double dirY, double dirZ) {}
+                          double dirX, double dirY, double dirZ, ResourceLocation style) {
+        public Request(int tier, int variant, int attackerId, int targetId, double x, double y, double z,
+                       double dirX, double dirY, double dirZ) {
+            this(tier, variant, attackerId, targetId, x, y, z, dirX, dirY, dirZ, ImpactLibrary.preset(variant));
+        }
+    }
 
     private @Nullable Request pending;
     private long lastStart = Long.MIN_VALUE / 2;

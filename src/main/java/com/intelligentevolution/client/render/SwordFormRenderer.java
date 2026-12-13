@@ -5,14 +5,20 @@ import com.intelligentevolution.sword.SwordFormRules;
 import com.intelligentevolution.sword.SwordFormService;
 import software.bernie.geckolib.model.GeoModel;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.model.DefaultedEntityGeoModel;
+import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoReplacedEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+import software.bernie.geckolib.util.RenderUtil;
 
 import com.intelligentevolution.client.combat.ClientCombat;
 import com.intelligentevolution.combat.BladePose;
@@ -54,6 +60,8 @@ public class SwordFormRenderer extends GeoReplacedEntityRenderer<AbstractClientP
 
     /** Smoothed motion per rendered player. Client-only; weak keys so departed players are dropped. */
     private final Map<AbstractClientPlayer, Motion> motion = new WeakHashMap<>();
+    private boolean heldPass;
+    private float heldContactBlend;
 
     private static final class Motion {
         long lastNanos;
@@ -81,10 +89,58 @@ public class SwordFormRenderer extends GeoReplacedEntityRenderer<AbstractClientP
         return stageModels[SwordModels.clamp(SwordFormService.form(this.currentEntity).stage()) - 1];
     }
 
+    void renderHeld(AbstractClientPlayer sword, float partial, PoseStack stack, MultiBufferSource buffers, int light, float contactBlend) {
+        heldPass = true;
+        heldContactBlend = contactBlend;
+        try {
+            render(sword, 0, partial, stack, buffers, light);
+        } finally {
+            heldPass = false;
+            heldContactBlend = 0f;
+        }
+    }
+
+    @Override
+    public void renderRecursively(PoseStack stack, SwordAnimatable animatable, GeoBone bone, RenderType type,
+                                  MultiBufferSource buffers, VertexConsumer vertices, boolean rerender, float partial,
+                                  int light, int overlay, int colour) {
+        if (heldPass && !rerender && bone.getName().equals("blade")) {
+            // Sample the blade after GeckoLib has applied the model's parent animation and scale.
+            stack.pushPose();
+            RenderUtil.prepMatrixForBone(stack, bone);
+            var matrix = stack.last().pose();
+            var centre = matrix.transformPosition(0f, 0f, BladePose.CENTRE_Z / 16f, new Vector3f());
+            var rotation = matrix.getUnnormalizedRotation(new Quaternionf()).normalize();
+            var scale = matrix.getScale(new Vector3f());
+            var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            BladeFrames.put(this.currentEntity, new BladeFrames.Frame(camera.add(centre.x, centre.y, centre.z),
+                    rotation, scale.x, scale.z));
+            stack.popPose();
+        }
+        if (heldPass && heldContactBlend > 0f && bone.getName().equals("sword")) {
+            // Keep gem and guard animation, but the idle root roll must yield to the damage pose.
+            float idleRoll = bone.getRotZ();
+            bone.setRotZ(idleRoll * (1f - heldContactBlend));
+            try {
+                super.renderRecursively(stack, animatable, bone, type, buffers, vertices, rerender, partial, light, overlay, colour);
+            } finally {
+                bone.setRotZ(idleRoll);
+            }
+        } else {
+            super.renderRecursively(stack, animatable, bone, type, buffers, vertices, rerender, partial, light, overlay, colour);
+        }
+    }
+
     @Override
     protected void applyRotations(SwordAnimatable animatable, PoseStack poseStack, float ageInTicks, float rotationYaw,
                                   float partialTick, float nativeScale) {
         AbstractClientPlayer player = this.currentEntity;
+        if (heldPass) {
+            float scale = MODEL_SCALE / nativeScale;
+            poseStack.scale(scale, scale, scale);
+            poseStack.translate(0, -0.01, -HeldSwordLayer.HILT_Z / 16f);
+            return;
+        }
         float yaw = player.getViewYRot(partialTick);
         Motion m = updateMotion(player, yaw, player.getViewXRot(partialTick));
 

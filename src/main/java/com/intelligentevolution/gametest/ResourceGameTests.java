@@ -26,20 +26,21 @@ public final class ResourceGameTests {
         SwordData d = new SwordData();
         d.refill();
         int boostTicks = 0;
-        while (d.telekinesis() > 0 && boostTicks < 1000) { ResourceRules.tick(d, BOOST, true, false); boostTicks++; }
+        while (d.telekinesis() > 0 && boostTicks < 1000) {
+            ResourceRules.tick(d, -ResourceRules.drain(BOOST, 0, true), false, 1f);
+            boostTicks++;
+        }
         helper.assertTrue(boostTicks >= 100 && boostTicks <= 160, "a full tank should boost 5-8 s, lasted " + boostTicks + " ticks");
 
-        int hover = 0;
-        while (d.telekinesis() < d.stats().maxTelekinesis() && hover < 2000) { ResourceRules.tick(d, 0, false, false); hover++; }
-        d.setTelekinesis(0);
-        int moving = 0;
-        while (d.telekinesis() < d.stats().maxTelekinesis() && moving < 2000) { ResourceRules.tick(d, CRUISE, false, false); moving++; }
-        helper.assertTrue(hover < moving, "hovering must regenerate telekinesis faster (" + hover + " vs " + moving + " ticks)");
+        helper.assertTrue(ResourceRules.drain(0, 0, false) == 2f, "hover drains 2 TK/s");
+        helper.assertTrue(ResourceRules.drain(CRUISE, 0, false) == 5f, "cruise drains 5 TK/s");
+        helper.assertTrue(ResourceRules.drain(CRUISE, 0.3, false) == 8f, "climbing drains 8 TK/s");
+        helper.assertTrue(ResourceRules.drain(BOOST, 0, true) == 16f, "boost drains 16 TK/s");
 
         d.setMana(0);
-        for (int i = 0; i < 40; i++) ResourceRules.tick(d, 0, false, true);
+        for (int i = 0; i < 40; i++) ResourceRules.tick(d, 0f, true, 1f);
         helper.assertTrue(d.mana() == 0f, "mana must not regenerate while paused after a cast");
-        for (int i = 0; i < 20; i++) ResourceRules.tick(d, 0, false, false);
+        for (int i = 0; i < 20; i++) ResourceRules.tick(d, 0f, false, 1f);
         helper.assertTrue(Math.abs(d.mana() - d.stats().manaRegenPerSecond()) < 1e-3, "one second of mana regen, got " + d.mana());
 
         helper.assertFalse(ResourceRules.canBoost(5f, false), "a nearly empty tank must not start a boost");
@@ -73,17 +74,26 @@ public final class ResourceGameTests {
         helper.assertTrue(FlightGuard.corrections(player) > 0, "boost speed with an empty tank must be corrected");
         helper.assertTrue(ticks > 120, "a boost with a full tank must not be corrected early (tick " + ticks + ")");
 
-        // Cruise is always allowed, and telekinesis comes back.
-        int before = FlightGuard.corrections(player);
+        helper.assertTrue(SwordResources.exhausted(player), "empty tank latches limited flight");
         FlightGuard.allowTeleport(player);
-        for (int i = 0; i < 100; i++) {
-            player.setPos(player.position().add(0, 0, CRUISE));
+        player.setPos(start.add(0, 20, 0));
+        double high = player.getY();
+        for (int i = 0; i < 48; i++) {
             FlightGuard.check(player);
             SwordResources.tick(player);
         }
-        helper.assertTrue(FlightGuard.corrections(player) == before, "cruise flight must never be corrected");
-        helper.assertTrue(data.telekinesis() > 30f, "telekinesis must regenerate while cruising, got " + data.telekinesis());
-        helper.assertFalse(SwordResources.isBoosting(player), "cruise must not count as boosting");
+        helper.assertTrue(player.getY() < high - 0.1, "server makes a stalled exhausted Sword descend");
+        helper.assertTrue(data.telekinesis() == 0f, "telekinesis stays empty above ground");
+        helper.getLevel().setBlock(net.minecraft.core.BlockPos.containing(start).below(),
+                net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        player.setPos(start.add(0, 0.04, 0));
+        FlightGuard.allowTeleport(player);
+        for (int i = 0; i < 120; i++) {
+            FlightGuard.check(player);
+            SwordResources.tick(player);
+        }
+        helper.assertFalse(SwordResources.exhausted(player), "restoring 15 TK over ground unlocks flight");
+        helper.assertTrue(data.telekinesis() >= ResourceRules.BOOST_MIN_TO_START, "solid ground restores telekinesis");
 
         helper.getLevel().getServer().getPlayerList().remove(player);
         helper.succeed();

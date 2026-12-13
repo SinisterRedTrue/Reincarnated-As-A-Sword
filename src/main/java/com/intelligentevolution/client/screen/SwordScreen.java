@@ -76,6 +76,7 @@ public final class SwordScreen extends Screen {
     private boolean previewNext;
     private float yaw = 30f, tilt = 12f;
     private boolean rotating;
+    private static boolean diagnostics;
     private long lastFrame = Util.getMillis();
 
     /** Scripted capture only: show this node's tooltip as if hovered. */
@@ -89,6 +90,10 @@ public final class SwordScreen extends Screen {
         this.tab = tab;
     }
 
+    public static void enableDiagnostics(boolean enabled) {
+        diagnostics = enabled;
+    }
+
     // ------------------------------------------------------------------------------------------------ registration
 
     public static void registerModEvents(IEventBus modBus) {
@@ -96,6 +101,7 @@ public final class SwordScreen extends Screen {
     }
 
     public static void registerGameEvents(IEventBus gameBus) {
+        gameBus.addListener((net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut e) -> enableDiagnostics(false));
         gameBus.addListener((ClientTickEvent.Post e) -> {
             Minecraft mc = Minecraft.getInstance();
             while (KEY.consumeClick()) {
@@ -500,6 +506,19 @@ public final class SwordScreen extends Screen {
             case PASSIVE -> Component.translatable("screen.intelligent_evolution.node.passive", n.cost()).withStyle(ChatFormatting.GRAY);
         });
         lines.add(nodeText(id, "desc").copy().withStyle(ChatFormatting.WHITE));
+        if (diagnostics && minecraft != null && minecraft.player != null && minecraft.player.isCreative()) {
+            lines.add(Component.literal(id.toString()).withStyle(ChatFormatting.AQUA));
+            lines.add(Component.literal(state + "  Cost " + (n.type() == SkillTreeNode.Type.PASSIVE ? n.cost() : 0)));
+            for (ResourceLocation parent : n.parents())
+                lines.add(Component.literal("Requires " + parent).withColor(rgb(IEEvolution.isActive(tree, parent, data) ? GOOD : BAD)));
+            n.skill().ifPresent(skill -> lines.add(Component.literal("Grants " + skill).withColor(rgb(GOLD))));
+            var stats = data.stats();
+            lines.add(Component.literal("Effective ATK " + stats.attackPower() + "  Magic " + stats.magicPower()
+                    + "  Max TK " + stats.maxTelekinesis() + "  Max mana " + stats.maxMana()));
+            for (String error : com.intelligentevolution.evolution.TreeDiagnostics.problems(access())) {
+                if (error.startsWith(id.toString() + " ")) lines.add(Component.literal(error).withColor(rgb(BAD)));
+            }
+        }
 
         Map<String, Float> effects = n.stats();
         if (n.type() == SkillTreeNode.Type.STAGE) {

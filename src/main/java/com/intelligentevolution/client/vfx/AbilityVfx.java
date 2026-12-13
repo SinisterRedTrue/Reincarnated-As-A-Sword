@@ -85,9 +85,13 @@ final class AbilityVfx {
      * Params: a = roll, b = distance, c = speed.
      */
     static VfxEffect airSlash(VfxLibrary.Params p) {
+        return airSlash(VfxIds.AIR_SLASH, p);
+    }
+
+    static VfxEffect airSlash(net.minecraft.resources.ResourceLocation id, VfxLibrary.Params p) {
         int tint = p.colorOr(AIR);
         float fadeTicks = 5f;
-        VfxEffect fx = flyingCrescent(VfxIds.AIR_SLASH, p, 1.6f, fadeTicks);
+        VfxEffect fx = flyingCrescent(id, p, 1.6f, fadeTicks);
         float arrive = 1f - fadeTicks / fx.timeline.duration();
         float radius = 2.2f, arcDeg = 110f;
         VfxMesh crescent = Meshes.crescent(segments(), radius, arcDeg, 0.3f, 0.8f, 0.8f);

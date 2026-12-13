@@ -68,19 +68,22 @@ public final class IEClient {
         com.intelligentevolution.client.crystal.CrystalClient.registerGameEvents(NeoForge.EVENT_BUS);
         AutoCapture.registerGameEvents(NeoForge.EVENT_BUS);
         com.intelligentevolution.client.dev.MultiplayerCapture.registerGameEvents(NeoForge.EVENT_BUS);
+        ResonanceClient.register(modBus, NeoForge.EVENT_BUS);
     }
 
     private static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(IEEntities.TEST_CUBE.get(), TestCubeRenderer::new);
-        event.registerEntityRenderer(IEEntities.MAGIC_CRYSTAL.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        event.registerEntityRenderer(IEEntities.MAGIC_CRYSTAL.get(), com.intelligentevolution.client.render.MagicCrystalRenderer::new);
         event.registerEntityRenderer(IEEntities.TRAINING_DUMMY.get(), TrainingDummyRenderer::new);
     }
 
     private static void onRegisterKeys(RegisterKeyMappingsEvent event) {
         if (DEV) DevSmokeTests.registerKeys(event);
+        ClientCombat.registerKeys(event);
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
         if (DEV) event.enqueueWork(DevSmokeTests::registerPlayerAnimationLayer);
+        event.enqueueWork(ResonanceClient::setup);
     }
 }

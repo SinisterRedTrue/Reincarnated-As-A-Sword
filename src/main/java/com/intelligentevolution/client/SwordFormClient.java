@@ -2,6 +2,7 @@ package com.intelligentevolution.client;
 
 import com.intelligentevolution.client.flight.FlightController;
 import com.intelligentevolution.client.render.SwordFormRenderer;
+import com.intelligentevolution.client.render.HeldSwordLayer;
 import com.intelligentevolution.config.IEClientConfig;
 import com.intelligentevolution.sword.SwordFormService;
 import net.minecraft.client.Camera;
@@ -9,6 +10,8 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.layers.PlayerItemInHandLayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -62,15 +65,23 @@ public final class SwordFormClient {
     /** Fired on every resource reload with a fresh context, so the renderer always has current models. */
     private static void onAddLayers(EntityRenderersEvent.AddLayers event) {
         renderer = new SwordFormRenderer(event.getContext());
+        for (var skin : event.getSkins()) {
+            PlayerRenderer playerRenderer = event.getSkin(skin);
+            if (playerRenderer == null) continue;
+            playerRenderer.layers.replaceAll(layer -> layer.getClass() == PlayerItemInHandLayer.class
+                    ? new HeldSwordLayer(playerRenderer, event.getContext().getItemInHandRenderer(), renderer) : layer);
+        }
     }
 
     private static void onRenderPlayer(RenderPlayerEvent.Pre event) {
         if (renderer == null || !(event.getEntity() instanceof AbstractClientPlayer player)) return;
         // The dispatcher draws the shadow after this event using the player renderer's radius, so set it per player.
         boolean sword = SwordFormService.isSword(player);
-        event.getRenderer().shadowRadius = sword ? SwordFormRenderer.SHADOW_RADIUS : PLAYER_SHADOW_RADIUS;
+        event.getRenderer().shadowRadius = !sword ? PLAYER_SHADOW_RADIUS
+                : player.getVehicle() instanceof AbstractClientPlayer ? 0f : SwordFormRenderer.SHADOW_RADIUS;
         if (!sword) return;
         event.setCanceled(true);
+        if (player.getVehicle() instanceof AbstractClientPlayer carrier && HeldSwordLayer.heldSword(carrier) == player) return;
         float yaw = player.getViewYRot(event.getPartialTick());
         renderer.render(player, yaw, event.getPartialTick(), event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
     }

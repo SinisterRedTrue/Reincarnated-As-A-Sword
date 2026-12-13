@@ -176,9 +176,10 @@ public final class Meshes {
     }
 
     /** A small three-sided shell fragment (absorption), centred on the origin. */
-    public static VfxMesh crystalFragment() {
+    public static VfxMesh crystalFragment(float width, float length) {
         VfxMesh mesh = new VfxMesh();
-        shard(mesh, new org.joml.Vector3f(0, -0.05f, 0), 0f, 0f, 0.045f, 0.03f, 0.02f, 0.05f, 3, 0f);
+        shard(mesh, new org.joml.Vector3f(0, -0.05f, 0), 0f, width * 22f, 0.022f + width * 0.039f,
+                0.018f + width * 0.03f, 0.025f + length * 0.09f, 0.03f + length * 0.04f, 3, width);
         return mesh;
     }
 

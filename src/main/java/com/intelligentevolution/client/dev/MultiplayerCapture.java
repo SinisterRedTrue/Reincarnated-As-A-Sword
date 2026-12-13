@@ -120,12 +120,12 @@ public final class MultiplayerCapture {
             case 100 -> check("saw A's Air Slash effect", VfxLibrary.plays(VfxIds.AIR_SLASH) > markSlash);
             case 110 -> { if (B) command(mc, "ie crystal spawn minecraft:blaze"); }
             case 130 -> {
-                if (A) check("B's crystal is not mine to absorb (claimed by the killer)", !CrystalClient.capturesUse());
-                else check("my crystal offers absorption", CrystalClient.capturesUse());
+                if (A) check("B's crystal is claimed by the killer", !CrystalClient.strikeHint());
+                else check("my crystal can be struck", CrystalClient.strikeHint());
                 markAbsorbed = VfxLibrary.plays(VfxIds.CRYSTAL_ABSORBED);
                 markXp = SwordFormService.data(me).evolutionXp() + 1000 * SwordFormService.data(me).level();
             }
-            case 135 -> { if (B) holdUse = true; }
+            case 135 -> { if (B) click(mc.options.keyAttack); }
             case 150 -> shot(mc, "mp_" + who + "_3_absorbing");
             case 185 -> {
                 if (B) {

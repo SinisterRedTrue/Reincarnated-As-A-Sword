@@ -68,6 +68,11 @@ public final class SwordData {
                 Map.of(), List.of(), Map.of(), Map.of(), 1, 0, List.of(), List.of());
     }
 
+    public SwordData copy() {
+        return new SwordData(schemaVersion, level, evolutionXp, stats, mana, telekinesis, learnedSkills,
+                equipped, cooldownsUntil, absorbedCounts, stage, growthPoints, List.copyOf(unlockedNodes), List.copyOf(seenNodes));
+    }
+
     private SwordData(int schemaVersion, int level, int evolutionXp, SwordStats stats, float mana, float telekinesis,
                       Map<ResourceLocation, SkillProgress> skills, List<String> equipped,
                       Map<ResourceLocation, Long> cooldowns, Map<ResourceLocation, Integer> absorbed,
@@ -153,6 +158,7 @@ public final class SwordData {
 
     public boolean hasNode(ResourceLocation node) { return unlockedNodes.contains(node); }
     public void addNode(ResourceLocation node) { unlockedNodes.add(node); }
+    public void removeNode(ResourceLocation node) { unlockedNodes.remove(node); seenNodes.remove(node); }
     public java.util.Set<ResourceLocation> unlockedNodes() { return Collections.unmodifiableSet(unlockedNodes); }
 
     public boolean hasSeen(ResourceLocation node) { return seenNodes.contains(node); }

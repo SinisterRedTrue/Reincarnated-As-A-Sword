@@ -2,12 +2,17 @@ package com.intelligentevolution.client.vfx;
 
 import com.intelligentevolution.IntelligentEvolution;
 import com.intelligentevolution.client.combat.ClientCombat;
+import com.intelligentevolution.client.ResonanceClient;
+import com.intelligentevolution.client.render.BladeFrames;
+import com.intelligentevolution.client.render.HeldSwordLayer;
 import com.intelligentevolution.client.vfx.emitter.RibbonEmitter;
 import com.intelligentevolution.client.vfx.timeline.Curve;
 import com.intelligentevolution.combat.AttackDefinition;
 import com.intelligentevolution.combat.BladePose;
+import com.intelligentevolution.combat.IEAttacks;
 import com.intelligentevolution.sword.SwordFormService;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -28,7 +33,7 @@ public final class SwordTrails {
     public static final ResourceLocation ID = IntelligentEvolution.id("sword_trail");
     private static final float STEP = 0.25f;
     /** Model-space Z (pixels) of the trail's inner edge, and how far past the tip the outer edge reaches. */
-    private static final float INNER_Z = -14f, OUTER_Z = BladePose.TIP_Z - 3f;
+    private static final float INNER_Z = BladePose.EDGE_MID_Z, OUTER_Z = BladePose.TIP_Z;
     static final int CORE = 0xCFF2FF, BODY = 0x9CCBFF;
 
     private static final class Trail {
@@ -55,6 +60,10 @@ public final class SwordTrails {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         for (Player player : mc.level.players()) {
+            if (player.getVehicle() instanceof AbstractClientPlayer carrier && HeldSwordLayer.heldSword(carrier) == player) {
+                sampleHeld(player, carrier, partial);
+                continue;
+            }
             Trail trail = TRAILS.get(player.getId());
             ClientCombat.AttackView view = SwordFormService.isSword(player) ? ClientCombat.view(player, partial) : null;
             boolean show = view != null && inTrailWindow(view.def(), view.t());
@@ -72,13 +81,17 @@ public final class SwordTrails {
             float span = t - trail.lastT;
             int steps = Math.max(1, (int) Math.ceil(span / STEP));
             float clock = trail.fx.time(partial);
+            float edge = Math.copySign(BladePose.edgeWidth(SwordFormService.form(player).stage()), BladePose.leadingEdge(view.def()));
+            boolean thrust = IEAttacks.THRUST.equals(view.id()) || IEAttacks.LUNGE.equals(view.id());
             for (int k = 1; k <= steps; k++) {
                 float f = (float) k / steps;
                 float tt = trail.lastT + span * f;
                 Vec3 pp = trail.lastPos.lerp(pos, f);
                 BladePose pose = BladePose.of(view.def(), tt, view.yaw(), view.pitch());
                 float glow = view.def().inHitWindow((int) Math.ceil(tt)) ? 1f : 0.55f;
-                trail.ribbon.push(pose.point(pp, INNER_Z), pose.point(pp, OUTER_Z), clock - (1f - f) * span, glow);
+                Vec3 inner = thrust ? pose.point(pp, -2.2f, OUTER_Z - 1f) : pose.point(pp, edge, INNER_Z);
+                Vec3 outer = thrust ? pose.point(pp, 2.2f, OUTER_Z - 1f) : pose.point(pp, BladePose.FX_TIP_Z);
+                trail.ribbon.push(inner, outer, clock - (1f - f) * span, glow);
             }
             trail.lastT = t;
             trail.lastPos = pos;
@@ -92,6 +105,29 @@ public final class SwordTrails {
                 it.remove();
             }
         }
+    }
+
+    private static void sampleHeld(Player sword, AbstractClientPlayer carrier, float partial) {
+        float age = ResonanceClient.heldSwingAge(carrier, partial);
+        Trail trail = TRAILS.get(sword.getId());
+        if (trail != null && (trail.def != null || age < trail.lastT || age > 10)) {
+            release(sword.getId());
+            trail = null;
+        }
+        if (age < 4f || age > 10f) return;
+        BladeFrames.Frame frame = BladeFrames.get(sword, partial);
+        if (trail == null) {
+            trail = create(sword, null, age, frame.centre());
+            TRAILS.put(sword.getId(), trail);
+        }
+        var swing = ResonanceClient.heldSwing(carrier);
+        int side = swing == null ? 1
+                : swing.motion().leadingEdge(carrier.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT);
+        float edge = side * BladePose.edgeWidth(SwordFormService.form(sword).stage());
+        Vec3 inner = side == 0 ? frame.point(-1.6f, BladePose.FX_TIP_Z) : frame.point(edge, BladePose.EDGE_MID_Z);
+        Vec3 outer = frame.point(side == 0 ? 1.6f : 0f, BladePose.FX_TIP_Z);
+        trail.ribbon.push(inner, outer, trail.fx.time(partial), age >= 6f ? 1f : 0.53f);
+        trail.lastT = age;
     }
 
     static boolean inTrailWindow(AttackDefinition def, float t) {

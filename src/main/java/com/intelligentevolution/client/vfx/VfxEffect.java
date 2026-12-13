@@ -40,6 +40,7 @@ public final class VfxEffect {
     /** Free-form tag (the stress test marks its effects). */
     public String tag = "";
     private boolean stopped;
+    private boolean disposed;
     int age;
 
     public VfxEffect(ResourceLocation id, float durationTicks, int seed) {
@@ -147,7 +148,12 @@ public final class VfxEffect {
     }
 
     void dispose() {
+        disposed = true;
         for (VfxEmitter e : emitters) e.dispose();
+    }
+
+    public boolean disposed() {
+        return disposed;
     }
 
     /** Brightness the world gives a non-glowing surface at {@code pos}: block light or darkened sky light. */

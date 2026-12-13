@@ -16,7 +16,7 @@ public final class IERenderTypes extends RenderType {
 
     /**
      * Draws any entity-format geometry as a flat white silhouette into the impact mask framebuffer.
-     * No depth test, so silhouettes are complete even when partly hidden behind blocks.
+     * Keeps the nearest subject depth. The Veil post pass compares it against scene depth.
      */
     public static final RenderType SILHOUETTE_MASK = create(
             "intelligent_evolution_silhouette_mask",
@@ -30,8 +30,8 @@ public final class IERenderTypes extends RenderType {
                     .setOutputState(VeilRenderBridge.outputState(IMPACT_MASK_FBO))
                     .setTransparencyState(NO_TRANSPARENCY)
                     .setCullState(NO_CULL)
-                    .setDepthTestState(NO_DEPTH_TEST)
-                    .setWriteMaskState(COLOR_WRITE)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setWriteMaskState(COLOR_DEPTH_WRITE)
                     .createCompositeState(false));
 
     private IERenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize,

@@ -1,9 +1,60 @@
 # Development Progress
-_Last updated: 2026-12-11 by Claude (Evolution + skill tree session)_
+_Updated 2026-12-13 for the combat systems and debugging update._
 
-Read `docs/PROTOTYPE_PLAN.md` first. Verified library facts are in `docs/VEIL_NOTES.md` and `DEPENDENCIES.md`.
+Read the [development architecture](AGENTS.md) and [version-specific VFX library reference](VFX_LIBRARY_REFERENCE.md) before extending combat or effects.
 
-## Current phase: **Evolution + skill tree done and approved** (first post-prototype phase, 2026-12-11). Next: the user picks the next phase. Design: `docs/superpowers/specs/2026-12-11-evolution-skill-tree-design.md`. Prototype P0–P12 done and approved 2026-12-11.
+## Combat systems and debugging update
+
+The current checkout incorporates the earlier Resonance and Intelligent Weapon work alongside the three evolution stages and skill tree. The Wielder and Sword keep their individual controls, shared slots remain voluntary, and Overdrive uses `I`. The Sword screen uses `K`.
+
+| Area | Behavior |
+|---|---|
+| Magic Crystals | Independent and held blade contacts fracture crystals and award the Sword's progression after the shards and energy sequence. A confirmed fracture keeps its owner across logout and chunk reload. Idle stones use a GeckoLib core, shared Veil meshes for nearby shells, staggered floor checks, and a capped rare-fracture light budget. |
+| Infernal Tempest | Air Slash and Flame Blade spend 34 mana and 6 TK. The spinning crescent grows as it travels, pierces up to four targets, and ignites confirmed targets. |
+| Thunder Severance | Air Slash and Thunder Acceleration spend 30 mana and 18 TK. The attack drives a paid dash or a Wielder rush and releases a faster charged blade with forked lightning and directional refraction. |
+| Plasma Edge | Flame Blade and Thunder Acceleration spend 33 mana and 9 TK. The edge stays charged for 78 ticks. The next confirmed melee hit adds plasma damage and discharges the charge. |
+| Flight | The server measures motion and applies the configured 2/5/8/16 TK per second for hover, cruise, climb, and boost. Slow movement over solid support and being held restore TK. A depleted Sword glides down with limited steering and needs 15 TK over support to resume powered flight. Creative, explicit resource overrides, and paid attack movement have their respective allowances. |
+| Blade geometry | The three models share local −Z toward the tip and ±Y across the broad faces. Local ±X reaches each cutting edge. The stage-specific edge markers are 2.8, 3.0, and 3.2 model pixels from centre. Contact roll follows the projected instantaneous velocity of the tip. Overhead uses a vertical cut plane. Thrust points the tip along the extension. |
+| Impact Library | `data/<namespace>/intelligent_evolution/impact_frame/` defines the 12 requested compositions and the telekinetic preset. Profiles specify timing, palettes, silhouette subjects, direction, distortion, fragmentation, and reduced-flashing strength. Veil renders a separate colour and depth mask, samples scene depth and emissive pixels, and combines them with the procedural ink shader. |
+
+Hold **Alt** and press two compatible learned slots inside the recipe's 11–13 tick interval to combine. Ordinary slot taps retain their immediate casts. While held, the Sword primes a slot and the Wielder can complete it with **Alt** plus a granted shared-slot key, or the Wielder can prime first. Both inputs use the Sword's resources and shared cooldown. Air Slash or Flame Blade can be the Wielder's contribution. Thunder Acceleration is cast by the Sword.
+
+The combination design draws on the source story's shared skills and its use of simultaneous magic, physical attacks, and telekinesis. Exact library versions remain Minecraft 1.21.1, NeoForge 21.1.268, Veil 4.5.2, GeckoLib 4.9.6, and Player Animation Library 1.1.6+mc.1.21.1. The reusable impact compositor is part of the mod and uses the installed Veil release. [Official anime site](https://tenken-anime.com/s1/) · [Skill sharing](https://ncode.syosetu.com/n6006cw/41/) · [Simultaneous techniques](https://ncode.syosetu.com/n6006cw/505/) · [Telekinesis and magic](https://ncode.syosetu.com/n6006cw/820/)
+
+### Combat laboratory
+
+New laboratory commands require Creative and operator level 2. On a dedicated development server, enable `development.dedicatedDebugTools` in the world's server config. Starting a partner or making a tree edit saves the real character's progression, inventory, and role. `partner remove` and `skilltree restore` recover that snapshot, as do leaving the lab and recovery after an interrupted save.
+
+| Command | Use |
+|---|---|
+| `/ie debug partner spawn sword` or `spawn wielder` | Add a local training partner and establish the real bond. |
+| `/ie debug partner hold`, `release`, `follow`, `switch`, `remove` | Exercise handoffs and switch control while keeping each role's test state. |
+| `/ie debug partner attack`, `parry`, `reinforce`, `counter`, `ward` | Drive the normal combat inputs and valid prompt windows. |
+| `/ie debug partner cast <skill> [combo]` | Cast a learned skill or contribute its combination intent. A Wielder uses a granted held slot. |
+| `/ie debug partner spar`, `rebond` | Break the training bond for opposing blade and parry tests, then restore it. |
+| `/ie debug resonance set <0–100>`, `overdrive` | Set the training meter or submit both Overdrive confirmations. |
+| `/ie debug skilltree unlock_all`, `reset`, `unlock <node>`, `lock <node>`, `points <amount>`, `validate`, `dump` | Exercise actual skill grants, point requirements, attributes, and registry validation. |
+| `/ie debug skilltree overlay true`, `restore`, `/ie debug evolution stage <1–3>` | Inspect node details in the Sword screen, restore the original character, or choose a model stage. |
+| `/ie debug impact list`, `play <id>`, `showcase` | Preview the loaded Veil profiles locally with the client's accessibility settings. |
+| `/ie debug hitboxes true` | Draw damage volume in red, the blade axis in blue, the edges in green and pink, the face normal in lavender, and tip velocity in yellow. |
+
+Held controls are attack for alternating horizontal cuts, sneak + attack for overhead, jump + attack for rising diagonal, and sprint + attack for thrust. The Wielder's original rush, parry, and handoff controls use the PAL layer. During the damage sweep the held model uses the server's contact centre, orientation, and start tick. The blade blends into the PAL grip before and after the sweep. The renderer samples the actual GeckoLib blade for ribbons and the debug view. Standalone previews use the attack registry through `/ie anim play <attack>`.
+
+### Verification
+
+`gradlew.bat runCombatLabCapture --offline` creates a private test world under `build/combat-lab-run/`. Its screenshots, frame sequences, and frame-time CSV are local build outputs. `gradlew.bat build runGameTestServer --offline` verifies the headless distribution and the server-side rules.
+
+The held-blade rerun passed all 88 GameTests and 160 Minecraft capture checks. The capture produced 196 screenshots under `build/combat-lab-aligned/`. It verified 30 held-motion views across stages I–III. In the Stage II front view, the harness confirmed the right slash before sending the left input. The centre, tip, and both edges matched the contact pose to the report's five decimal places over 24 frames. [Capture report](docs/verification/combat-systems/combat-lab/autocapture/results.txt) · [Crystal benchmark](docs/verification/combat-systems/combat-lab/autocapture/crystal-benchmark.csv) · [Stage II front view](docs/verification/combat-systems/combat-lab/screenshots/stage_2_held_horizontal_left_1_contact.png)
+
+The two-client held-blade capture uses the `heldBladeWielder` and `heldBladeSword` Gradle runs. Generate the matching launch scripts, start the Wielder, and start the Sword after the Wielder log reports that loopback is ready. Both clients use the same build and the private listener on `127.0.0.1:25872`. Results are written under `build/held-blade-network/`.
+
+The Wielder and Sword clients observed the same server-confirmed Stage II left slash. The Wielder measured 19 third-person contact frames and the Sword measured 15 from its own connection. A second left slash passed in the Wielder's first-person PAL render over 24 contact frames. The server damaged the dummy in the sweep and left the nearby dummy outside it untouched. These checks cover local TCP with a stationary Wielder. The animation packet uses protocol 5, so the server and both clients need the updated build. [Wielder report](docs/verification/combat-systems/wielder/autocapture/results.txt) · [Sword report](docs/verification/combat-systems/sword/autocapture/results.txt) · [Sword observer view](docs/verification/combat-systems/sword/screenshots/sword_observer_stage_ii_left_contact.png)
+
+The tested mod build has SHA-256 `2f7809789fb8be97e8a2ead4ad57ea7ade0b5551a79c1e292ac002dee59c5d6b`. [Download the mod JAR](artifacts/intelligent_evolution-0.1.0-proto.jar)
+
+## Earlier checkpoints
+
+Evolution stages II–III and the skill tree were approved on 2026-12-11. The design is in [the evolution and skill tree specification](docs/superpowers/specs/2026-12-11-evolution-skill-tree-design.md). The following entries record the implementation and verification from those earlier phases.
 
 ## How to build and run
 Open a **new** terminal (so `JAVA_HOME` is set), then from `intelligent-evolution/`:

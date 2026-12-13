@@ -1,0 +1,552 @@
+PASS bench low_0 spawned 0, sampled frames and level ticks
+INFO crystal_bench_low_0 camera (20.5, 66.12, 17.5) player (20.5, 65.12, 20.5)
+SHOT screenshots/crystal_bench_low_0.png
+PASS bench low_1 spawned 1, sampled frames and level ticks
+INFO crystal_bench_low_1 camera (20.5, 66.12, 17.5) player (20.5, 65.12, 20.5)
+SHOT screenshots/crystal_bench_low_1.png
+PASS bench low_10 spawned 10, sampled frames and level ticks
+INFO crystal_bench_low_10 camera (20.51079566590488, 68.2907091331482, 18.429274082183838) player (20.5, 65.12, 20.5)
+SHOT screenshots/crystal_bench_low_10.png
+PASS bench low_25 spawned 25, sampled frames and level ticks
+INFO crystal_bench_low_25 camera (21.491691004426798, 66.84090548955808, 19.87365467972087) player (20.532941650541147, 65.00353563033948, 22.60377390808391) attack intelligent_evolution:slash_overhead t=3.0 hitbox (20.453923741465037, 65.68378973202152, 23.269513787495857)
+SHOT screenshots/crystal_bench_low_25.png
+PASS bench low_50 spawned 50, sampled frames and level ticks
+INFO crystal_bench_low_50 camera (20.556314418034276, 66.34485924111323, 20.020709951337718) player (20.532941650541147, 65.00004923211054, 23.000737150129222) attack intelligent_evolution:slash_right t=12.0 hitbox (21.859427600378208, 65.27067826058708, 22.819755506697224)
+SHOT screenshots/crystal_bench_low_50.png
+PASS bench high_0 spawned 0, sampled frames and level ticks
+INFO crystal_bench_high_0 camera (19.776315050688027, 71.28764765714625, 29.754562209376804) player (19.79564238202238, 67.25777963086664, 30.502333451790825)
+SHOT screenshots/crystal_bench_high_0.png
+PASS bench high_1 spawned 1, sampled frames and level ticks
+INFO crystal_bench_high_1 camera (24.51451461231668, 66.75697681327574, 15.553302708239574) player (22.546739570579366, 65.15581677119698, 17.97971188048116)
+SHOT screenshots/crystal_bench_high_1.png
+PASS bench high_10 spawned 10, sampled frames and level ticks
+INFO crystal_bench_high_10 camera (21.203227576333294, 66.51581588517351, 15.779933364418461) player (20.848185714799175, 65.00002572070284, 18.713861138847783)
+SHOT screenshots/crystal_bench_high_10.png
+PASS bench high_25 spawned 25, sampled frames and level ticks
+INFO crystal_bench_high_25 camera (21.203227099496136, 66.51581338177843, 15.779937417534306) player (20.848185714799175, 65.00002572070284, 18.713861138847783)
+SHOT screenshots/crystal_bench_high_25.png
+PASS bench high_50 spawned 50, sampled frames and level ticks
+INFO crystal_bench_high_50 camera (21.203227099496136, 66.51581338177843, 15.779937417534306) player (20.848185714799175, 65.00002572070284, 18.713861138847783)
+SHOT screenshots/crystal_bench_high_50.png
+PASS limited flight shows the depleted state
+INFO flight_depleted_glide camera (20.868925362825394, 68.59087618640888, 17.45134472846985) player (20.5, 66.82574389896118, 20.5)
+SHOT screenshots/flight_depleted_glide.png
+PASS depleted Sword settled over the floor and recharged
+INFO flight_support_recharge camera (20.85590848326683, 66.52214691036674, 17.558911085128784) player (20.5, 65.00180259340736, 20.5)
+SHOT screenshots/flight_support_recharge.png
+INFO combo_ready_infernal_tempest camera (20.855042546987534, 66.63579374074936, 17.56606674194336) player (20.5, 65.12, 20.5)
+SHOT screenshots/combo_ready_infernal_tempest.png
+INFO combo_cast_infernal_tempest camera (20.85504138469696, 66.63578772068024, 17.566076278686523) player (20.5, 65.12, 20.5) attack intelligent_evolution:infernal_tempest t=17.0 hitbox (19.136671885862373, 66.46644243188034, 20.93712836735228)
+SHOT screenshots/combo_cast_infernal_tempest.png
+PASS intelligent_evolution:infernal_tempest reached clients through two real ability input packets
+INFO combo_ready_thunder_severance camera (20.85504138469696, 66.6357876610756, 17.566076278686523) player (20.5, 65.12, 20.5)
+SHOT screenshots/combo_ready_thunder_severance.png
+INFO combo_cast_thunder_severance camera (20.945467740297318, 67.11098962545395, 25.412322717905045) player (20.5, 65.12, 30.395) attack intelligent_evolution:thunder_severance t=12.0 hitbox (21.86919615401384, 66.06139434224264, 30.9619990655172)
+SHOT screenshots/combo_cast_thunder_severance.png
+PASS intelligent_evolution:thunder_severance reached clients through two real ability input packets
+INFO combo_ready_plasma_edge camera (20.8551544547081, 66.63638185977936, 17.565141916275024) player (20.5, 65.12, 20.5)
+SHOT screenshots/combo_ready_plasma_edge.png
+INFO combo_cast_plasma_edge camera (20.85504987835884, 66.63583230495453, 17.56600594520569) player (20.5, 65.12, 20.5) attack intelligent_evolution:plasma_edge t=9.0 hitbox (20.5, 65.38362212051209, 20.873219257583536)
+SHOT screenshots/combo_cast_plasma_edge.png
+INFO combo_contact_plasma_discharge camera (20.851716071367264, 66.63787358522416, 17.566043376922607) player (20.5, 65.12, 20.5) attack intelligent_evolution:slash_right t=13.166667 hitbox (21.603048737464572, 65.4967531322194, 20.15659638180204)
+SHOT screenshots/combo_contact_plasma_discharge.png
+PASS intelligent_evolution:plasma_edge reached clients through two real ability input packets
+PASS Plasma discharged on blade contact
+INFO skill_tree_debug_overlay camera (20.85504138469696, 66.6357876610756, 17.566076278686523) player (20.5, 65.12, 20.5)
+SHOT screenshots/skill_tree_debug_overlay.png
+INFO stage_1_solo_slash_right_0_frame_0 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_right t=9.0 hitbox (20.807409745257086, 65.98999998807908, 22.305396740653407)
+SHOT screenshots/stage_1_solo_slash_right_0_frame_0.png
+INFO stage_1_solo_slash_right_0_frame_1 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_right t=10.0 hitbox (21.90371916915431, 65.98999998807908, 21.85544994113942)
+SHOT screenshots/stage_1_solo_slash_right_0_frame_1.png
+INFO stage_1_solo_slash_right_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_right t=11.0 hitbox (22.240012079016186, 65.98999998807908, 20.966143767099965)
+SHOT screenshots/stage_1_solo_slash_right_0_frame_2.png
+PASS stage_1_solo_slash_right_0 synced stage and motion
+INFO stage_1_solo_slash_right_0_frame_3 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_right t=12.0 hitbox (21.825025689711353, 65.93700822439627, 20.308620394211836)
+SHOT screenshots/stage_1_solo_slash_right_0_frame_3.png
+INFO stage_1_solo_slash_right_0_frame_4 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_right t=13.0 hitbox (21.616110643509217, 65.917892564441, 20.163525906771284)
+SHOT screenshots/stage_1_solo_slash_right_0_frame_4.png
+INFO stage_1_solo_slash_right_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_right t=11.0 hitbox (22.240012079016186, 65.98999998807908, 20.966143767099965)
+SHOT screenshots/stage_1_solo_slash_right_1_frame_2.png
+PASS stage_1_solo_slash_right_1 synced stage and motion
+INFO stage_1_solo_slash_left_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_left t=11.0 hitbox (18.759987920983814, 65.98999998807908, 20.96628550694524)
+SHOT screenshots/stage_1_solo_slash_left_0_frame_2.png
+PASS stage_1_solo_slash_left_0 synced stage and motion
+INFO stage_1_solo_slash_left_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_left t=11.0 hitbox (18.759987920983814, 65.98999998807908, 20.96628550694524)
+SHOT screenshots/stage_1_solo_slash_left_1_frame_2.png
+PASS stage_1_solo_slash_left_1 synced stage and motion
+INFO stage_1_solo_slash_overhead_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_overhead t=13.0 hitbox (20.5, 64.26156683489356, 21.163352683401055)
+SHOT screenshots/stage_1_solo_slash_overhead_0_frame_2.png
+PASS stage_1_solo_slash_overhead_0 synced stage and motion
+INFO stage_1_solo_slash_overhead_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_overhead t=13.0 hitbox (20.5, 64.26156683489356, 21.163352683401055)
+SHOT screenshots/stage_1_solo_slash_overhead_1_frame_2.png
+PASS stage_1_solo_slash_overhead_1 synced stage and motion
+INFO stage_1_solo_slash_rising_0_frame_0 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_rising t=9.0 hitbox (20.30382684692589, 66.21567138766751, 22.256131204415897)
+SHOT screenshots/stage_1_solo_slash_rising_0_frame_0.png
+INFO stage_1_solo_slash_rising_0_frame_1 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_rising t=10.0 hitbox (19.703191427964093, 66.90662340158133, 21.897355816068064)
+SHOT screenshots/stage_1_solo_slash_rising_0_frame_1.png
+INFO stage_1_solo_slash_rising_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_rising t=11.0 hitbox (19.420718334829267, 67.23157157935319, 20.971765884939064)
+SHOT screenshots/stage_1_solo_slash_rising_0_frame_2.png
+PASS stage_1_solo_slash_rising_0 synced stage and motion
+INFO stage_1_solo_slash_rising_0_frame_3 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_rising t=12.0 hitbox (19.67629812247721, 67.06259757967857, 20.395991823383458)
+SHOT screenshots/stage_1_solo_slash_rising_0_frame_3.png
+INFO stage_1_solo_slash_rising_0_frame_4 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_rising t=13.0 hitbox (19.80303974881248, 66.96051315235357, 20.248732662123732)
+SHOT screenshots/stage_1_solo_slash_rising_0_frame_4.png
+INFO stage_1_solo_slash_rising_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_rising t=11.0 hitbox (19.420718334829267, 67.23157157935319, 20.971765884939064)
+SHOT screenshots/stage_1_solo_slash_rising_1_frame_2.png
+PASS stage_1_solo_slash_rising_1 synced stage and motion
+INFO stage_1_solo_thrust_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:thrust t=12.0 hitbox (20.5, 65.98999998807908, 23.16515645891428)
+SHOT screenshots/stage_1_solo_thrust_0_frame_2.png
+PASS stage_1_solo_thrust_0 synced stage and motion
+INFO stage_1_solo_thrust_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:thrust t=12.0 hitbox (20.5, 65.98999998807908, 23.16515645891428)
+SHOT screenshots/stage_1_solo_thrust_1_frame_2.png
+PASS stage_1_solo_thrust_1 synced stage and motion
+INFO stage_1_solo_telekinetic_spin_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:telekinetic_spin t=11.0 hitbox (20.314385146652945, 66.03285255208081, 18.688583049231145)
+SHOT screenshots/stage_1_solo_telekinetic_spin_0_frame_2.png
+PASS stage_1_solo_telekinetic_spin_0 synced stage and motion
+INFO stage_1_solo_telekinetic_spin_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:telekinetic_spin t=11.0 hitbox (20.314385146652945, 66.03285255208081, 18.688583049231145)
+SHOT screenshots/stage_1_solo_telekinetic_spin_1_frame_2.png
+PASS stage_1_solo_telekinetic_spin_1 synced stage and motion
+INFO stage_1_solo_telekinetic_lunge_0_frame_0 camera (20.876738220453262, 67.16980735301972, 18.413442368110232) player (20.5, 65.54, 22.833333253860474) attack intelligent_evolution:telekinetic_lunge t=6.0 hitbox (20.5, 65.98999998807908, 24.038072859346865)
+SHOT screenshots/stage_1_solo_telekinetic_lunge_0_frame_0.png
+INFO stage_1_solo_telekinetic_lunge_0_frame_1 camera (20.895969659090042, 67.27087096214295, 19.421187991698794) player (20.5, 65.54, 23.99999988079071) attack intelligent_evolution:telekinetic_lunge t=7.0 hitbox (20.5, 65.98999998807908, 25.221406137049197)
+SHOT screenshots/stage_1_solo_telekinetic_lunge_0_frame_1.png
+INFO stage_1_solo_telekinetic_lunge_0_frame_2 camera (20.910393238067627, 67.34666875839234, 20.46866368730884) player (20.5, 65.54, 25.166666507720947) attack intelligent_evolution:telekinetic_lunge t=8.0 hitbox (20.5, 65.98999998807908, 26.40473941475153)
+SHOT screenshots/stage_1_solo_telekinetic_lunge_0_frame_2.png
+PASS stage_1_solo_telekinetic_lunge_0 synced stage and motion
+INFO stage_1_solo_telekinetic_lunge_0_frame_3 camera (20.921210914850235, 67.40351704597474, 21.54593717535358) player (20.5, 65.54, 26.333333134651184) attack intelligent_evolution:telekinetic_lunge t=9.0 hitbox (20.5, 65.98999998807908, 27.588072752058505)
+SHOT screenshots/stage_1_solo_telekinetic_lunge_0_frame_3.png
+INFO stage_1_solo_telekinetic_lunge_0_frame_4 camera (20.929324209690094, 67.44615326166154, 22.645559067328982) player (20.5, 65.54, 27.49999976158142) attack intelligent_evolution:telekinetic_lunge t=10.0 hitbox (20.5, 65.98999998807908, 28.771406029760836)
+SHOT screenshots/stage_1_solo_telekinetic_lunge_0_frame_4.png
+INFO stage_1_solo_telekinetic_lunge_1_frame_2 camera (20.08825370669365, 66.15744731664658, 27.285838429133307) player (20.5, 65.54, 25.166666507720947) attack intelligent_evolution:telekinetic_lunge t=8.0 hitbox (20.5, 65.98999998807908, 26.40473941475153)
+SHOT screenshots/stage_1_solo_telekinetic_lunge_1_frame_2.png
+PASS stage_1_solo_telekinetic_lunge_1 synced stage and motion
+INFO stage_1_solo_air_slash_horizontal_0_frame_2 camera (20.855658173561096, 67.05902896165848, 17.56097936630249) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_horizontal t=10.0 hitbox (19.28293366418655, 65.79717356549928, 20.285346208693085)
+SHOT screenshots/stage_1_solo_air_slash_horizontal_0_frame_2.png
+PASS stage_1_solo_air_slash_horizontal_0 synced stage and motion
+INFO stage_1_solo_air_slash_horizontal_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_horizontal t=10.0 hitbox (19.28293366418655, 65.79717356549928, 20.285346208693085)
+SHOT screenshots/stage_1_solo_air_slash_horizontal_1_frame_2.png
+PASS stage_1_solo_air_slash_horizontal_1 synced stage and motion
+INFO stage_1_solo_air_slash_diagonal_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_diagonal t=10.0 hitbox (21.727331565678327, 65.27529870055662, 20.503005222724077)
+SHOT screenshots/stage_1_solo_air_slash_diagonal_0_frame_2.png
+PASS stage_1_solo_air_slash_diagonal_0 synced stage and motion
+INFO stage_1_solo_air_slash_diagonal_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_diagonal t=10.0 hitbox (21.727331565678327, 65.27529870055662, 20.503005222724077)
+SHOT screenshots/stage_1_solo_air_slash_diagonal_1_frame_2.png
+PASS stage_1_solo_air_slash_diagonal_1 synced stage and motion
+INFO stage_1_solo_thunder_acceleration_0_frame_0 camera (20.88285282254219, 67.20194021701813, 20.15623676776886) player (20.5, 65.54, 26.5) attack intelligent_evolution:thunder_acceleration t=12.0 hitbox (20.5, 65.98999998807908, 27.371406292021273)
+SHOT screenshots/stage_1_solo_thunder_acceleration_0_frame_0.png
+INFO stage_1_solo_thunder_acceleration_0_frame_1 camera (20.90548673272133, 67.32088438510895, 22.96919882297516) player (20.5, 65.54, 29.5) attack intelligent_evolution:thunder_acceleration t=13.0 hitbox (20.5, 65.98999998807908, 30.371406292021273)
+SHOT screenshots/stage_1_solo_thunder_acceleration_0_frame_1.png
+INFO stage_1_solo_thunder_acceleration_0_frame_2 camera (20.922462165355682, 67.41009251117707, 25.828920483589172) player (20.5, 65.54, 32.5) attack intelligent_evolution:thunder_acceleration t=14.0 hitbox (20.5, 65.98999998807908, 33.37140629202128)
+SHOT screenshots/stage_1_solo_thunder_acceleration_0_frame_2.png
+PASS stage_1_solo_thunder_acceleration_0 synced stage and motion
+INFO stage_1_solo_thunder_acceleration_0_frame_3 camera (20.93544340133667, 67.47831050395966, 28.78164851665497) player (20.5, 65.54, 32.765) attack intelligent_evolution:thunder_acceleration t=15.0 hitbox (20.5, 65.90796835002038, 33.48297179409959)
+SHOT screenshots/stage_1_solo_thunder_acceleration_0_frame_3.png
+INFO stage_1_solo_thunder_acceleration_0_frame_4 camera (20.921610355377197, 67.40561596393586, 29.275674679279327) player (20.5, 65.54, 32.995) attack intelligent_evolution:thunder_acceleration t=16.0 hitbox (20.5, 65.87928866224593, 33.65020643443067)
+SHOT screenshots/stage_1_solo_thunder_acceleration_0_frame_4.png
+INFO stage_1_solo_thunder_acceleration_1_frame_2 camera (20.078868061304092, 66.17950008153916, 32.560054063797) player (20.5, 65.54, 32.5) attack intelligent_evolution:thunder_acceleration t=14.0 hitbox (20.5, 65.98999998807908, 33.37140629202128)
+SHOT screenshots/stage_1_solo_thunder_acceleration_1_frame_2.png
+PASS stage_1_solo_thunder_acceleration_1 synced stage and motion
+INFO stage_1_solo_infernal_tempest_0_frame_2 camera (20.855042546987534, 67.05579368114472, 17.56606674194336) player (20.5, 65.54, 20.5) attack intelligent_evolution:infernal_tempest t=14.0 hitbox (19.706516282458836, 66.48582365231776, 22.1207109861307)
+SHOT screenshots/stage_1_solo_infernal_tempest_0_frame_2.png
+PASS stage_1_solo_infernal_tempest_0 synced stage and motion
+INFO stage_1_solo_infernal_tempest_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:infernal_tempest t=14.0 hitbox (19.706516282458836, 66.48582365231776, 22.1207109861307)
+SHOT screenshots/stage_1_solo_infernal_tempest_1_frame_2.png
+PASS stage_1_solo_infernal_tempest_1 synced stage and motion
+INFO stage_1_solo_thunder_severance_0_frame_2 camera (20.93463009595871, 67.47403655290604, 23.00837779045105) player (20.5, 65.54, 28.0) attack intelligent_evolution:thunder_severance t=10.0 hitbox (21.76888587210317, 66.4985122618125, 29.134296861546318)
+SHOT screenshots/stage_1_solo_thunder_severance_0_frame_2.png
+PASS stage_1_solo_thunder_severance_0 synced stage and motion
+INFO stage_1_solo_thunder_severance_1_frame_2 camera (20.06474906206131, 66.21267435789109, 30.171736747026443) player (20.5, 65.54, 28.0) attack intelligent_evolution:thunder_severance t=10.0 hitbox (21.76888587210317, 66.4985122618125, 29.134296861546318)
+SHOT screenshots/stage_1_solo_thunder_severance_1_frame_2.png
+PASS stage_1_solo_thunder_severance_1 synced stage and motion
+INFO stage_1_solo_plasma_edge_0_frame_0 camera (20.856415569782257, 67.06300918102265, 17.554720401763916) player (20.5, 65.54, 20.5) attack intelligent_evolution:plasma_edge t=8.0 hitbox (20.5, 65.83189406513121, 20.9246729849054)
+SHOT screenshots/stage_1_solo_plasma_edge_0_frame_0.png
+INFO stage_1_solo_plasma_edge_0_frame_1 camera (20.856072038412094, 67.06120381593705, 17.55755925178528) player (20.5, 65.54, 20.5) attack intelligent_evolution:plasma_edge t=9.0 hitbox (20.5, 65.80362212051209, 20.873219257583536)
+SHOT screenshots/stage_1_solo_plasma_edge_0_frame_1.png
+INFO stage_1_solo_plasma_edge_0_frame_2 camera (20.85581436753273, 67.05984977722169, 17.559688568115234) player (20.5, 65.54, 20.5) attack intelligent_evolution:plasma_edge t=10.0 hitbox (20.5, 65.79808676250026, 20.86191319501281)
+SHOT screenshots/stage_1_solo_plasma_edge_0_frame_2.png
+PASS stage_1_solo_plasma_edge_0 synced stage and motion
+INFO stage_1_solo_plasma_edge_0_frame_3 camera (20.85562112927437, 67.058834233284, 17.561285495758057) player (20.5, 65.54, 20.5) attack intelligent_evolution:plasma_edge t=11.0 hitbox (20.5, 65.78057621206892, 20.80763562634238)
+SHOT screenshots/stage_1_solo_plasma_edge_0_frame_3.png
+INFO stage_1_solo_plasma_edge_0_frame_4 camera (20.855476200580597, 67.05807260513306, 17.562483072280884) player (20.5, 65.54, 20.5) attack intelligent_evolution:plasma_edge t=12.0 hitbox (20.5, 65.76499396888278, 20.751768458555865)
+SHOT screenshots/stage_1_solo_plasma_edge_0_frame_4.png
+INFO stage_1_solo_plasma_edge_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:plasma_edge t=10.0 hitbox (20.5, 65.79808676250026, 20.86191319501281)
+SHOT screenshots/stage_1_solo_plasma_edge_1_frame_2.png
+PASS stage_1_solo_plasma_edge_1 synced stage and motion
+INFO stage_2_solo_slash_right_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_right t=11.0 hitbox (22.240012079016186, 65.98999998807908, 20.966143767099965)
+SHOT screenshots/stage_2_solo_slash_right_0_frame_2.png
+PASS stage_2_solo_slash_right_0 synced stage and motion
+INFO stage_2_solo_slash_right_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_right t=11.0 hitbox (22.240012079016186, 65.98999998807908, 20.966143767099965)
+SHOT screenshots/stage_2_solo_slash_right_1_frame_2.png
+PASS stage_2_solo_slash_right_1 synced stage and motion
+INFO stage_2_solo_slash_left_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_left t=11.0 hitbox (18.759987920983814, 65.98999998807908, 20.96628550694524)
+SHOT screenshots/stage_2_solo_slash_left_0_frame_2.png
+PASS stage_2_solo_slash_left_0 synced stage and motion
+INFO stage_2_solo_slash_left_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_left t=11.0 hitbox (18.759987920983814, 65.98999998807908, 20.96628550694524)
+SHOT screenshots/stage_2_solo_slash_left_1_frame_2.png
+PASS stage_2_solo_slash_left_1 synced stage and motion
+INFO stage_2_solo_slash_overhead_0_frame_0 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_overhead t=11.0 hitbox (20.5, 65.64743428315684, 22.319409679130377)
+SHOT screenshots/stage_2_solo_slash_overhead_0_frame_0.png
+INFO stage_2_solo_slash_overhead_0_frame_1 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_overhead t=12.0 hitbox (20.5, 64.61721849448726, 21.872781477414748)
+SHOT screenshots/stage_2_solo_slash_overhead_0_frame_1.png
+INFO stage_2_solo_slash_overhead_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_overhead t=13.0 hitbox (20.5, 64.26156683489356, 21.163352683401055)
+SHOT screenshots/stage_2_solo_slash_overhead_0_frame_2.png
+PASS stage_2_solo_slash_overhead_0 synced stage and motion
+INFO stage_2_solo_slash_overhead_0_frame_3 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_overhead t=14.0 hitbox (20.45356205034545, 64.65485611612738, 20.315917287997582)
+SHOT screenshots/stage_2_solo_slash_overhead_0_frame_3.png
+INFO stage_2_solo_slash_overhead_0_frame_4 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_overhead t=15.0 hitbox (20.43672674716849, 64.88960091765678, 20.13224792042533)
+SHOT screenshots/stage_2_solo_slash_overhead_0_frame_4.png
+INFO stage_2_solo_slash_overhead_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_overhead t=13.0 hitbox (20.5, 64.26156683489356, 21.163352683401055)
+SHOT screenshots/stage_2_solo_slash_overhead_1_frame_2.png
+PASS stage_2_solo_slash_overhead_1 synced stage and motion
+INFO stage_2_solo_slash_rising_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_rising t=11.0 hitbox (19.420718334829267, 67.23157157935319, 20.971765884939064)
+SHOT screenshots/stage_2_solo_slash_rising_0_frame_2.png
+PASS stage_2_solo_slash_rising_0 synced stage and motion
+INFO stage_2_solo_slash_rising_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_rising t=11.0 hitbox (19.420718334829267, 67.23157157935319, 20.971765884939064)
+SHOT screenshots/stage_2_solo_slash_rising_1_frame_2.png
+PASS stage_2_solo_slash_rising_1 synced stage and motion
+INFO stage_2_solo_thrust_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:thrust t=12.0 hitbox (20.5, 65.98999998807908, 23.16515645891428)
+SHOT screenshots/stage_2_solo_thrust_0_frame_2.png
+PASS stage_2_solo_thrust_0 synced stage and motion
+INFO stage_2_solo_thrust_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:thrust t=12.0 hitbox (20.5, 65.98999998807908, 23.16515645891428)
+SHOT screenshots/stage_2_solo_thrust_1_frame_2.png
+PASS stage_2_solo_thrust_1 synced stage and motion
+INFO stage_2_solo_telekinetic_spin_0_frame_0 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:telekinetic_spin t=9.0 hitbox (19.02042173620331, 66.33158753332621, 21.644339183082273)
+SHOT screenshots/stage_2_solo_telekinetic_spin_0_frame_0.png
+INFO stage_2_solo_telekinetic_spin_0_frame_1 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:telekinetic_spin t=10.0 hitbox (18.83672682554255, 66.37399683538531, 19.7577722681001)
+SHOT screenshots/stage_2_solo_telekinetic_spin_0_frame_1.png
+INFO stage_2_solo_telekinetic_spin_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:telekinetic_spin t=11.0 hitbox (20.314385146652945, 66.03285255208081, 18.688583049231145)
+SHOT screenshots/stage_2_solo_telekinetic_spin_0_frame_2.png
+PASS stage_2_solo_telekinetic_spin_0 synced stage and motion
+INFO stage_2_solo_telekinetic_spin_0_frame_3 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:telekinetic_spin t=12.0 hitbox (21.888452103731463, 65.66945058397025, 19.464625052806387)
+SHOT screenshots/stage_2_solo_telekinetic_spin_0_frame_3.png
+INFO stage_2_solo_telekinetic_spin_0_frame_4 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:telekinetic_spin t=13.0 hitbox (22.014478734345513, 65.64035503825973, 21.192015902339012)
+SHOT screenshots/stage_2_solo_telekinetic_spin_0_frame_4.png
+INFO stage_2_solo_telekinetic_spin_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:telekinetic_spin t=11.0 hitbox (20.314385146652945, 66.03285255208081, 18.688583049231145)
+SHOT screenshots/stage_2_solo_telekinetic_spin_1_frame_2.png
+PASS stage_2_solo_telekinetic_spin_1 synced stage and motion
+INFO stage_2_solo_telekinetic_lunge_0_frame_2 camera (20.91094797849655, 67.34958396196366, 20.510744356314618) player (20.5, 65.54, 25.166666507720947) attack intelligent_evolution:telekinetic_lunge t=8.0 hitbox (20.5, 65.98999998807908, 26.40473941475153)
+SHOT screenshots/stage_2_solo_telekinetic_lunge_0_frame_2.png
+PASS stage_2_solo_telekinetic_lunge_0 synced stage and motion
+INFO stage_2_solo_telekinetic_lunge_1_frame_2 camera (20.087712854146957, 66.1587180876732, 27.336972427765808) player (20.5, 65.54, 25.166666507720947) attack intelligent_evolution:telekinetic_lunge t=8.0 hitbox (20.5, 65.98999998807908, 26.40473941475153)
+SHOT screenshots/stage_2_solo_telekinetic_lunge_1_frame_2.png
+PASS stage_2_solo_telekinetic_lunge_1 synced stage and motion
+INFO stage_2_solo_air_slash_horizontal_0_frame_2 camera (20.8556347489357, 67.05890587806702, 17.56117296218872) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_horizontal t=10.0 hitbox (19.28293366418655, 65.79717356549928, 20.285346208693085)
+SHOT screenshots/stage_2_solo_air_slash_horizontal_0_frame_2.png
+PASS stage_2_solo_air_slash_horizontal_0 synced stage and motion
+INFO stage_2_solo_air_slash_horizontal_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_horizontal t=10.0 hitbox (19.28293366418655, 65.79717356549928, 20.285346208693085)
+SHOT screenshots/stage_2_solo_air_slash_horizontal_1_frame_2.png
+PASS stage_2_solo_air_slash_horizontal_1 synced stage and motion
+INFO stage_2_solo_air_slash_diagonal_0_frame_0 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_diagonal t=8.0 hitbox (22.05716565492416, 65.54287075223671, 21.319136413275633)
+SHOT screenshots/stage_2_solo_air_slash_diagonal_0_frame_0.png
+INFO stage_2_solo_air_slash_diagonal_0_frame_1 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_diagonal t=9.0 hitbox (21.79219689857976, 65.3084082763677, 20.58292836673085)
+SHOT screenshots/stage_2_solo_air_slash_diagonal_0_frame_1.png
+INFO stage_2_solo_air_slash_diagonal_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_diagonal t=10.0 hitbox (21.727331565678327, 65.27529870055662, 20.503005222724077)
+SHOT screenshots/stage_2_solo_air_slash_diagonal_0_frame_2.png
+PASS stage_2_solo_air_slash_diagonal_0 synced stage and motion
+INFO stage_2_solo_air_slash_diagonal_0_frame_3 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_diagonal t=11.0 hitbox (21.70740160235472, 65.2828445268926, 20.536957704142296)
+SHOT screenshots/stage_2_solo_air_slash_diagonal_0_frame_3.png
+INFO stage_2_solo_air_slash_diagonal_0_frame_4 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_diagonal t=12.0 hitbox (21.542517413598578, 65.33640690491764, 20.742498213548025)
+SHOT screenshots/stage_2_solo_air_slash_diagonal_0_frame_4.png
+INFO stage_2_solo_air_slash_diagonal_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_diagonal t=10.0 hitbox (21.727331565678327, 65.27529870055662, 20.503005222724077)
+SHOT screenshots/stage_2_solo_air_slash_diagonal_1_frame_2.png
+PASS stage_2_solo_air_slash_diagonal_1 synced stage and motion
+INFO stage_2_solo_thunder_acceleration_0_frame_2 camera (20.92146360874176, 67.40484479904175, 25.657167196273804) player (20.5, 65.54, 32.5) attack intelligent_evolution:thunder_acceleration t=14.0 hitbox (20.5, 65.98999998807908, 33.37140629202128)
+SHOT screenshots/stage_2_solo_thunder_acceleration_0_frame_2.png
+PASS stage_2_solo_thunder_acceleration_0 synced stage and motion
+INFO stage_2_solo_thunder_acceleration_1_frame_2 camera (20.07820236682892, 66.18106410741807, 32.68554973602295) player (20.5, 65.54, 32.5) attack intelligent_evolution:thunder_acceleration t=14.0 hitbox (20.5, 65.98999998807908, 33.37140629202128)
+SHOT screenshots/stage_2_solo_thunder_acceleration_1_frame_2.png
+PASS stage_2_solo_thunder_acceleration_1 synced stage and motion
+INFO stage_2_solo_infernal_tempest_0_frame_2 camera (20.855042546987534, 67.05579374074937, 17.56606674194336) player (20.5, 65.54, 20.5) attack intelligent_evolution:infernal_tempest t=14.0 hitbox (19.706516282458836, 66.48582365231776, 22.1207109861307)
+SHOT screenshots/stage_2_solo_infernal_tempest_0_frame_2.png
+PASS stage_2_solo_infernal_tempest_0 synced stage and motion
+INFO stage_2_solo_infernal_tempest_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:infernal_tempest t=14.0 hitbox (19.706516282458836, 66.48582365231776, 22.1207109861307)
+SHOT screenshots/stage_2_solo_infernal_tempest_1_frame_2.png
+PASS stage_2_solo_infernal_tempest_1 synced stage and motion
+INFO stage_2_solo_thunder_severance_0_frame_0 camera (20.913752555847168, 67.36432228326798, 20.630900621414185) player (20.5, 65.54, 25.5) attack intelligent_evolution:thunder_severance t=8.0 hitbox (20.940113085279975, 66.16781721063556, 27.11992221734692)
+SHOT screenshots/stage_2_solo_thunder_severance_0_frame_0.png
+INFO stage_2_solo_thunder_severance_0_frame_1 camera (20.925714433193207, 67.42718336820603, 21.807052567601204) player (20.5, 65.54, 26.75) attack intelligent_evolution:thunder_severance t=9.0 hitbox (21.753529052472867, 66.49645855896983, 27.925177839664997)
+SHOT screenshots/stage_2_solo_thunder_severance_0_frame_1.png
+INFO stage_2_solo_thunder_severance_0_frame_2 camera (20.934462934732437, 67.47315792083741, 22.98475833237171) player (20.5, 65.54, 28.0) attack intelligent_evolution:thunder_severance t=10.0 hitbox (21.76888587210317, 66.4985122618125, 29.134296861546318)
+SHOT screenshots/stage_2_solo_thunder_severance_0_frame_2.png
+PASS stage_2_solo_thunder_severance_0 synced stage and motion
+INFO stage_2_solo_thunder_severance_0_frame_3 camera (20.94102430343628, 67.5076388502121, 24.180537655949593) player (20.5, 65.54, 29.215) attack intelligent_evolution:thunder_severance t=11.0 hitbox (21.84534251725473, 66.5004166522121, 30.062376207349324)
+SHOT screenshots/stage_2_solo_thunder_severance_0_frame_3.png
+INFO stage_2_solo_thunder_severance_0_frame_4 camera (20.94538849592209, 67.53057316780091, 25.38867381751537) player (20.5, 65.54, 30.395) attack intelligent_evolution:thunder_severance t=12.0 hitbox (21.86919615401384, 66.48139434224264, 30.9619990655172)
+SHOT screenshots/stage_2_solo_thunder_severance_0_frame_4.png
+INFO stage_2_solo_thunder_severance_1_frame_2 camera (20.064424753189087, 66.2134363436699, 30.224415332078934) player (20.5, 65.54, 28.0) attack intelligent_evolution:thunder_severance t=10.0 hitbox (21.76888587210317, 66.4985122618125, 29.134296861546318)
+SHOT screenshots/stage_2_solo_thunder_severance_1_frame_2.png
+PASS stage_2_solo_thunder_severance_1 synced stage and motion
+INFO stage_2_solo_plasma_edge_0_frame_2 camera (20.85581436753273, 67.05984977722169, 17.559688568115234) player (20.5, 65.54, 20.5) attack intelligent_evolution:plasma_edge t=10.0 hitbox (20.5, 65.79808676250026, 20.86191319501281)
+SHOT screenshots/stage_2_solo_plasma_edge_0_frame_2.png
+PASS stage_2_solo_plasma_edge_0 synced stage and motion
+INFO stage_2_solo_plasma_edge_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:plasma_edge t=10.0 hitbox (20.5, 65.79808676250026, 20.86191319501281)
+SHOT screenshots/stage_2_solo_plasma_edge_1_frame_2.png
+PASS stage_2_solo_plasma_edge_1 synced stage and motion
+INFO stage_3_solo_slash_right_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_right t=11.0 hitbox (22.240012079016186, 65.98999998807908, 20.966143767099965)
+SHOT screenshots/stage_3_solo_slash_right_0_frame_2.png
+PASS stage_3_solo_slash_right_0 synced stage and motion
+INFO stage_3_solo_slash_right_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_right t=11.0 hitbox (22.240012079016186, 65.98999998807908, 20.966143767099965)
+SHOT screenshots/stage_3_solo_slash_right_1_frame_2.png
+PASS stage_3_solo_slash_right_1 synced stage and motion
+INFO stage_3_solo_slash_left_0_frame_0 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_left t=9.0 hitbox (20.192590254742914, 65.98999998807908, 22.305421893813502)
+SHOT screenshots/stage_3_solo_slash_left_0_frame_0.png
+INFO stage_3_solo_slash_left_0_frame_1 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_left t=10.0 hitbox (19.09628083084569, 65.98999998807908, 21.855565812568862)
+SHOT screenshots/stage_3_solo_slash_left_0_frame_1.png
+INFO stage_3_solo_slash_left_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_left t=11.0 hitbox (18.759987920983814, 65.98999998807908, 20.96628550694524)
+SHOT screenshots/stage_3_solo_slash_left_0_frame_2.png
+PASS stage_3_solo_slash_left_0 synced stage and motion
+INFO stage_3_solo_slash_left_0_frame_3 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_left t=12.0 hitbox (19.174974310288647, 65.937008220352, 20.308620386123298)
+SHOT screenshots/stage_3_solo_slash_left_0_frame_3.png
+INFO stage_3_solo_slash_left_0_frame_4 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_left t=13.0 hitbox (19.383889356490783, 65.917892564441, 20.163525906771284)
+SHOT screenshots/stage_3_solo_slash_left_0_frame_4.png
+INFO stage_3_solo_slash_left_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_left t=11.0 hitbox (18.759987920983814, 65.98999998807908, 20.96628550694524)
+SHOT screenshots/stage_3_solo_slash_left_1_frame_2.png
+PASS stage_3_solo_slash_left_1 synced stage and motion
+INFO stage_3_solo_slash_overhead_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_overhead t=13.0 hitbox (20.5, 64.26156683489356, 21.163352683401055)
+SHOT screenshots/stage_3_solo_slash_overhead_0_frame_2.png
+PASS stage_3_solo_slash_overhead_0 synced stage and motion
+INFO stage_3_solo_slash_overhead_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_overhead t=13.0 hitbox (20.5, 64.26156683489356, 21.163352683401055)
+SHOT screenshots/stage_3_solo_slash_overhead_1_frame_2.png
+PASS stage_3_solo_slash_overhead_1 synced stage and motion
+INFO stage_3_solo_slash_rising_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_rising t=11.0 hitbox (19.420718334829267, 67.23157157935319, 20.971765884939064)
+SHOT screenshots/stage_3_solo_slash_rising_0_frame_2.png
+PASS stage_3_solo_slash_rising_0 synced stage and motion
+INFO stage_3_solo_slash_rising_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:slash_rising t=11.0 hitbox (19.420718334829267, 67.23157157935319, 20.971765884939064)
+SHOT screenshots/stage_3_solo_slash_rising_1_frame_2.png
+PASS stage_3_solo_slash_rising_1 synced stage and motion
+INFO stage_3_solo_thrust_0_frame_0 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:thrust t=10.0 hitbox (20.5, 65.98999998807908, 22.85140619188547)
+SHOT screenshots/stage_3_solo_thrust_0_frame_0.png
+INFO stage_3_solo_thrust_0_frame_1 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:thrust t=11.0 hitbox (20.5, 65.98999998807908, 22.981406306326388)
+SHOT screenshots/stage_3_solo_thrust_0_frame_1.png
+INFO stage_3_solo_thrust_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:thrust t=12.0 hitbox (20.5, 65.98999998807908, 23.16515645891428)
+SHOT screenshots/stage_3_solo_thrust_0_frame_2.png
+PASS stage_3_solo_thrust_0 synced stage and motion
+INFO stage_3_solo_thrust_0_frame_3 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:thrust t=13.0 hitbox (20.5, 65.98999998807908, 23.19140634447336)
+SHOT screenshots/stage_3_solo_thrust_0_frame_3.png
+INFO stage_3_solo_thrust_0_frame_4 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:thrust t=14.0 hitbox (20.5, 65.95927592457414, 22.759661644971484)
+SHOT screenshots/stage_3_solo_thrust_0_frame_4.png
+INFO stage_3_solo_thrust_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:thrust t=12.0 hitbox (20.5, 65.98999998807908, 23.16515645891428)
+SHOT screenshots/stage_3_solo_thrust_1_frame_2.png
+PASS stage_3_solo_thrust_1 synced stage and motion
+INFO stage_3_solo_telekinetic_spin_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:telekinetic_spin t=11.0 hitbox (20.314385146652945, 66.03285255208081, 18.688583049231145)
+SHOT screenshots/stage_3_solo_telekinetic_spin_0_frame_2.png
+PASS stage_3_solo_telekinetic_spin_0 synced stage and motion
+INFO stage_3_solo_telekinetic_spin_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:telekinetic_spin t=11.0 hitbox (20.314385146652945, 66.03285255208081, 18.688583049231145)
+SHOT screenshots/stage_3_solo_telekinetic_spin_1_frame_2.png
+PASS stage_3_solo_telekinetic_spin_1 synced stage and motion
+INFO stage_3_solo_telekinetic_lunge_0_frame_2 camera (20.910115838050842, 67.34521082878113, 20.447619741758032) player (20.5, 65.54, 25.166666507720947) attack intelligent_evolution:telekinetic_lunge t=8.0 hitbox (20.5, 65.98999998807908, 26.40473941475153)
+SHOT screenshots/stage_3_solo_telekinetic_lunge_0_frame_2.png
+PASS stage_3_solo_telekinetic_lunge_0 synced stage and motion
+INFO stage_3_solo_telekinetic_lunge_1_frame_2 camera (20.08852419257164, 66.15681181192399, 27.26026670614911) player (20.5, 65.54, 25.166666507720947) attack intelligent_evolution:telekinetic_lunge t=8.0 hitbox (20.5, 65.98999998807908, 26.40473941475153)
+SHOT screenshots/stage_3_solo_telekinetic_lunge_1_frame_2.png
+PASS stage_3_solo_telekinetic_lunge_1 synced stage and motion
+INFO stage_3_solo_air_slash_horizontal_0_frame_0 camera (20.856130957603455, 67.06151346206666, 17.557072401046753) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_horizontal t=8.0 hitbox (18.821121869839985, 66.01634537379604, 21.036609901962624)
+SHOT screenshots/stage_3_solo_air_slash_horizontal_0_frame_0.png
+INFO stage_3_solo_air_slash_horizontal_0_frame_1 camera (20.855848133563995, 67.06002727985383, 17.559409618377686) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_horizontal t=9.0 hitbox (19.205498523324003, 65.82431789485506, 20.353716634197067)
+SHOT screenshots/stage_3_solo_air_slash_horizontal_0_frame_1.png
+INFO stage_3_solo_air_slash_horizontal_0_frame_2 camera (20.8556347489357, 67.05890587806702, 17.56117296218872) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_horizontal t=10.0 hitbox (19.28293366418655, 65.79717356549928, 20.285346208693085)
+SHOT screenshots/stage_3_solo_air_slash_horizontal_0_frame_2.png
+PASS stage_3_solo_air_slash_horizontal_0 synced stage and motion
+INFO stage_3_solo_air_slash_horizontal_0_frame_3 camera (20.855486422777176, 67.058126308918, 17.562398672103882) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_horizontal t=11.0 hitbox (19.295791338243113, 65.79491618652663, 20.32646110980106)
+SHOT screenshots/stage_3_solo_air_slash_horizontal_0_frame_3.png
+INFO stage_3_solo_air_slash_horizontal_0_frame_4 camera (20.855372965335846, 67.05753014326096, 17.56333637237549) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_horizontal t=12.0 hitbox (19.423329071471265, 65.77988252669076, 20.58334748468491)
+SHOT screenshots/stage_3_solo_air_slash_horizontal_0_frame_4.png
+INFO stage_3_solo_air_slash_horizontal_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_horizontal t=10.0 hitbox (19.28293366418655, 65.79717356549928, 20.285346208693085)
+SHOT screenshots/stage_3_solo_air_slash_horizontal_1_frame_2.png
+PASS stage_3_solo_air_slash_horizontal_1 synced stage and motion
+INFO stage_3_solo_air_slash_diagonal_0_frame_2 camera (20.85504138469696, 67.0557876610756, 17.566076278686523) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_diagonal t=10.0 hitbox (21.727331565678327, 65.27529870055662, 20.503005222724077)
+SHOT screenshots/stage_3_solo_air_slash_diagonal_0_frame_2.png
+PASS stage_3_solo_air_slash_diagonal_0 synced stage and motion
+INFO stage_3_solo_air_slash_diagonal_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:air_slash_diagonal t=10.0 hitbox (21.727331565678327, 65.27529870055662, 20.503005222724077)
+SHOT screenshots/stage_3_solo_air_slash_diagonal_1_frame_2.png
+PASS stage_3_solo_air_slash_diagonal_1 synced stage and motion
+INFO stage_3_solo_thunder_acceleration_0_frame_2 camera (20.921796411275864, 67.4065937781334, 25.71440976858139) player (20.5, 65.54, 32.5) attack intelligent_evolution:thunder_acceleration t=14.0 hitbox (20.5, 65.98999998807908, 33.37140629202128)
+SHOT screenshots/stage_3_solo_thunder_acceleration_0_frame_2.png
+PASS stage_3_solo_thunder_acceleration_0 synced stage and motion
+INFO stage_3_solo_thunder_acceleration_1_frame_2 camera (20.078202426433563, 66.18106404781342, 32.685541808605194) player (20.5, 65.54, 32.5) attack intelligent_evolution:thunder_acceleration t=14.0 hitbox (20.5, 65.98999998807908, 33.37140629202128)
+SHOT screenshots/stage_3_solo_thunder_acceleration_1_frame_2.png
+PASS stage_3_solo_thunder_acceleration_1 synced stage and motion
+INFO stage_3_solo_infernal_tempest_0_frame_0 camera (20.855043530464172, 67.0557989859581, 17.56605839729309) player (20.5, 65.54, 20.5) attack intelligent_evolution:infernal_tempest t=12.0 hitbox (20.926145858366837, 65.72371449803188, 22.09403958000853)
+SHOT screenshots/stage_3_solo_infernal_tempest_0_frame_0.png
+INFO stage_3_solo_infernal_tempest_0_frame_1 camera (20.85504299402237, 67.05579612493516, 17.566062927246094) player (20.5, 65.54, 20.5) attack intelligent_evolution:infernal_tempest t=13.0 hitbox (20.336550366777534, 66.09213465980592, 22.260889857694487)
+SHOT screenshots/stage_3_solo_infernal_tempest_0_frame_1.png
+INFO stage_3_solo_infernal_tempest_0_frame_2 camera (20.85504260659218, 67.05579403877259, 17.5660662651062) player (20.5, 65.54, 20.5) attack intelligent_evolution:infernal_tempest t=14.0 hitbox (19.706516282458836, 66.48582365231776, 22.1207109861307)
+SHOT screenshots/stage_3_solo_infernal_tempest_0_frame_2.png
+PASS stage_3_solo_infernal_tempest_0 synced stage and motion
+INFO stage_3_solo_infernal_tempest_0_frame_3 camera (20.855042308568954, 67.05579242944718, 17.566068649291992) player (20.5, 65.54, 20.5) attack intelligent_evolution:infernal_tempest t=15.0 hitbox (19.568891474800896, 66.57844077301036, 21.979748589176772)
+SHOT screenshots/stage_3_solo_infernal_tempest_0_frame_3.png
+INFO stage_3_solo_infernal_tempest_0_frame_4 camera (20.855042070150375, 67.05579123735428, 17.566070556640625) player (20.5, 65.54, 20.5) attack intelligent_evolution:infernal_tempest t=16.0 hitbox (19.164540853399593, 66.86246325680015, 21.133705818812352)
+SHOT screenshots/stage_3_solo_infernal_tempest_0_frame_4.png
+INFO stage_3_solo_infernal_tempest_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:infernal_tempest t=14.0 hitbox (19.706516282458836, 66.48582365231776, 22.1207109861307)
+SHOT screenshots/stage_3_solo_infernal_tempest_1_frame_2.png
+PASS stage_3_solo_infernal_tempest_1 synced stage and motion
+INFO stage_3_solo_thunder_severance_0_frame_2 camera (20.935465931892395, 67.4784287595749, 23.126466527581215) player (20.5, 65.54, 28.0) attack intelligent_evolution:thunder_severance t=10.0 hitbox (21.76888587210317, 66.4985122618125, 29.134296861546318)
+SHOT screenshots/stage_3_solo_thunder_severance_0_frame_2.png
+PASS stage_3_solo_thunder_severance_0 synced stage and motion
+INFO stage_3_solo_thunder_severance_1_frame_2 camera (20.063614040613174, 66.21534124851227, 30.356111496686935) player (20.5, 65.54, 28.0) attack intelligent_evolution:thunder_severance t=10.0 hitbox (21.76888587210317, 66.4985122618125, 29.134296861546318)
+SHOT screenshots/stage_3_solo_thunder_severance_1_frame_2.png
+PASS stage_3_solo_thunder_severance_1 synced stage and motion
+INFO stage_3_solo_plasma_edge_0_frame_2 camera (20.85580936074257, 67.0598234319687, 17.559730052947998) player (20.5, 65.54, 20.5) attack intelligent_evolution:plasma_edge t=10.0 hitbox (20.5, 65.79808676250026, 20.86191319501281)
+SHOT screenshots/stage_3_solo_plasma_edge_0_frame_2.png
+PASS stage_3_solo_plasma_edge_0 synced stage and motion
+INFO stage_3_solo_plasma_edge_1_frame_2 camera (20.14495861530304, 66.02421233892441, 23.433923959732056) player (20.5, 65.54, 20.5) attack intelligent_evolution:plasma_edge t=10.0 hitbox (20.5, 65.79808676250026, 20.86191319501281)
+SHOT screenshots/stage_3_solo_plasma_edge_1_frame_2.png
+PASS stage_3_solo_plasma_edge_1 synced stage and motion
+PASS solo partner spawned through the real lab
+INFO solo_lab_held_partner camera (20.973388522863388, 67.42769628286362, 16.588101625442505) player (20.5, 65.12, 20.5)
+SHOT screenshots/solo_lab_held_partner.png
+PASS simulated Sword draws in the Wielder's hand
+INFO solo_lab_control_switched camera (20.139591932296753, 67.9203312945366, 23.478272438049316) player (20.5, 66.91999995231629, 20.5)
+SHOT screenshots/solo_lab_control_switched.png
+PASS switch returns the Sword's actual skills
+INFO solo_lab_resonance_overdrive camera (20.973388522863388, 67.42769914388657, 16.588101625442505) player (20.5, 65.12, 20.5)
+SHOT screenshots/solo_lab_resonance_overdrive.png
+PASS held training bond survives both role switches
+INFO stage_1_held_horizontal_right_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_1_held_horizontal_right_0_contact.png
+PASS stage_1_held_horizontal_right_0 matches the confirmed RIGHT contact pose (24 frames, start tick 4441, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_1_held_horizontal_right_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_1_held_horizontal_right_1_contact.png
+PASS stage_1_held_horizontal_right_1 matches the confirmed RIGHT contact pose (24 frames, start tick 4487, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+PASS stage_1_held_horizontal_left_0 confirmed the priming right cut
+INFO stage_1_held_horizontal_left_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_1_held_horizontal_left_0_contact.png
+PASS stage_1_held_horizontal_left_0 matches the confirmed LEFT contact pose (24 frames, start tick 4548, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+PASS stage_1_held_horizontal_left_1 confirmed the priming right cut
+INFO stage_1_held_horizontal_left_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_1_held_horizontal_left_1_contact.png
+PASS stage_1_held_horizontal_left_1 matches the confirmed LEFT contact pose (24 frames, start tick 4594, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_1_held_overhead_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_1_held_overhead_0_contact.png
+PASS stage_1_held_overhead_0 matches the confirmed OVERHEAD contact pose (24 frames, start tick 4625, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_1_held_overhead_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_1_held_overhead_1_contact.png
+PASS stage_1_held_overhead_1 matches the confirmed OVERHEAD contact pose (24 frames, start tick 4671, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_1_held_rising_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_1_held_rising_0_contact.png
+PASS stage_1_held_rising_0 matches the confirmed RISING contact pose (24 frames, start tick 4717, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_1_held_rising_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_1_held_rising_1_contact.png
+PASS stage_1_held_rising_1 matches the confirmed RISING contact pose (25 frames, start tick 4763, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_1_held_thrust_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_1_held_thrust_0_contact.png
+PASS stage_1_held_thrust_0 matches the confirmed THRUST contact pose (24 frames, start tick 4809, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_1_held_thrust_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_1_held_thrust_1_contact.png
+PASS stage_1_held_thrust_1 matches the confirmed THRUST contact pose (24 frames, start tick 4855, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_2_held_horizontal_right_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_2_held_horizontal_right_0_contact.png
+PASS stage_2_held_horizontal_right_0 matches the confirmed RIGHT contact pose (24 frames, start tick 4901, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_2_held_horizontal_right_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_2_held_horizontal_right_1_contact.png
+PASS stage_2_held_horizontal_right_1 matches the confirmed RIGHT contact pose (24 frames, start tick 4947, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+PASS stage_2_held_horizontal_left_0 confirmed the priming right cut
+INFO stage_2_held_horizontal_left_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_2_held_horizontal_left_0_contact.png
+PASS stage_2_held_horizontal_left_0 matches the confirmed LEFT contact pose (24 frames, start tick 5008, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+PASS stage_2_held_horizontal_left_1 confirmed the priming right cut
+INFO stage_2_held_horizontal_left_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_2_held_horizontal_left_1_contact.png
+PASS stage_2_held_horizontal_left_1 matches the confirmed LEFT contact pose (24 frames, start tick 5054, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_2_held_overhead_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_2_held_overhead_0_contact.png
+PASS stage_2_held_overhead_0 matches the confirmed OVERHEAD contact pose (24 frames, start tick 5085, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_2_held_overhead_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_2_held_overhead_1_contact.png
+PASS stage_2_held_overhead_1 matches the confirmed OVERHEAD contact pose (24 frames, start tick 5131, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_2_held_rising_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_2_held_rising_0_contact.png
+PASS stage_2_held_rising_0 matches the confirmed RISING contact pose (25 frames, start tick 5177, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_2_held_rising_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_2_held_rising_1_contact.png
+PASS stage_2_held_rising_1 matches the confirmed RISING contact pose (24 frames, start tick 5223, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_2_held_thrust_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_2_held_thrust_0_contact.png
+PASS stage_2_held_thrust_0 matches the confirmed THRUST contact pose (24 frames, start tick 5269, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_2_held_thrust_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_2_held_thrust_1_contact.png
+PASS stage_2_held_thrust_1 matches the confirmed THRUST contact pose (24 frames, start tick 5315, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_3_held_horizontal_right_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_3_held_horizontal_right_0_contact.png
+PASS stage_3_held_horizontal_right_0 matches the confirmed RIGHT contact pose (25 frames, start tick 5361, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_3_held_horizontal_right_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_3_held_horizontal_right_1_contact.png
+PASS stage_3_held_horizontal_right_1 matches the confirmed RIGHT contact pose (24 frames, start tick 5407, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+PASS stage_3_held_horizontal_left_0 confirmed the priming right cut
+INFO stage_3_held_horizontal_left_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_3_held_horizontal_left_0_contact.png
+PASS stage_3_held_horizontal_left_0 matches the confirmed LEFT contact pose (24 frames, start tick 5468, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+PASS stage_3_held_horizontal_left_1 confirmed the priming right cut
+INFO stage_3_held_horizontal_left_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_3_held_horizontal_left_1_contact.png
+PASS stage_3_held_horizontal_left_1 matches the confirmed LEFT contact pose (24 frames, start tick 5514, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_3_held_overhead_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_3_held_overhead_0_contact.png
+PASS stage_3_held_overhead_0 matches the confirmed OVERHEAD contact pose (24 frames, start tick 5545, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_3_held_overhead_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_3_held_overhead_1_contact.png
+PASS stage_3_held_overhead_1 matches the confirmed OVERHEAD contact pose (24 frames, start tick 5591, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_3_held_rising_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_3_held_rising_0_contact.png
+PASS stage_3_held_rising_0 matches the confirmed RISING contact pose (24 frames, start tick 5637, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_3_held_rising_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_3_held_rising_1_contact.png
+PASS stage_3_held_rising_1 matches the confirmed RISING contact pose (24 frames, start tick 5683, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_3_held_thrust_0_contact camera (22.226845145225525, 67.43459254026413, 16.959442615509033) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_3_held_thrust_0_contact.png
+PASS stage_3_held_thrust_0 matches the confirmed THRUST contact pose (24 frames, start tick 5729, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+INFO stage_3_held_thrust_1_contact camera (22.34935736656189, 66.0454071712494, 23.978134393692017) player (20.5, 65.12, 20.5)
+SHOT screenshots/stage_3_held_thrust_1_contact.png
+PASS stage_3_held_thrust_1 matches the confirmed THRUST contact pose (24 frames, start tick 5775, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+PASS loaded impact intelligent_evolution:heavy_impact
+PASS Veil rendered impact intelligent_evolution:heavy_impact
+INFO impact_heavy_impact camera (19.112982034683228, 66.64158433198929, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_heavy_impact.png
+PASS loaded impact intelligent_evolution:flame_ignition
+PASS Veil rendered impact intelligent_evolution:flame_ignition
+INFO impact_flame_ignition camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_flame_ignition.png
+PASS loaded impact intelligent_evolution:resonant_counter
+PASS Veil rendered impact intelligent_evolution:resonant_counter
+INFO impact_resonant_counter camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_resonant_counter.png
+PASS loaded impact intelligent_evolution:horizontal_severance
+PASS Veil rendered impact intelligent_evolution:horizontal_severance
+INFO impact_horizontal_severance camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_horizontal_severance.png
+PASS loaded impact intelligent_evolution:telekinetic_impact
+PASS Veil rendered impact intelligent_evolution:telekinetic_impact
+INFO impact_telekinetic_impact camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_telekinetic_impact.png
+PASS loaded impact intelligent_evolution:perfect_parry
+PASS Veil rendered impact intelligent_evolution:perfect_parry
+INFO impact_perfect_parry camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_perfect_parry.png
+PASS loaded impact intelligent_evolution:crystal_fracture
+PASS Veil rendered impact intelligent_evolution:crystal_fracture
+INFO impact_crystal_fracture camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_crystal_fracture.png
+PASS loaded impact intelligent_evolution:vertical_severance
+PASS Veil rendered impact intelligent_evolution:vertical_severance
+INFO impact_vertical_severance camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_vertical_severance.png
+PASS loaded impact intelligent_evolution:thunder_strike
+PASS Veil rendered impact intelligent_evolution:thunder_strike
+INFO impact_thunder_strike camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_thunder_strike.png
+PASS loaded impact intelligent_evolution:plasma_discharge
+PASS Veil rendered impact intelligent_evolution:plasma_discharge
+INFO impact_plasma_discharge camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_plasma_discharge.png
+PASS loaded impact intelligent_evolution:blade_clash
+PASS Veil rendered impact intelligent_evolution:blade_clash
+INFO impact_blade_clash camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_blade_clash.png
+PASS loaded impact intelligent_evolution:combined_skill_impact
+PASS Veil rendered impact intelligent_evolution:combined_skill_impact
+INFO impact_combined_skill_impact camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_combined_skill_impact.png
+PASS loaded impact intelligent_evolution:resonance_overdrive
+PASS Veil rendered impact intelligent_evolution:resonance_overdrive
+INFO impact_resonance_overdrive camera (19.112982034683228, 66.64094447612763, 17.891398906707764) player (20.5, 65.12, 20.5)
+SHOT screenshots/impact_resonance_overdrive.png

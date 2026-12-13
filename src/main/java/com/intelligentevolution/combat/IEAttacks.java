@@ -22,6 +22,8 @@ public final class IEAttacks {
     public static final ResourceLocation SLASH_OVERHEAD = IntelligentEvolution.id("slash_overhead");
     public static final ResourceLocation THRUST = IntelligentEvolution.id("thrust");
     public static final ResourceLocation LUNGE = IntelligentEvolution.id("telekinetic_lunge");
+    public static final ResourceLocation RISING = IntelligentEvolution.id("slash_rising");
+    public static final ResourceLocation SPIN = IntelligentEvolution.id("telekinetic_spin");
 
     public static void register(IEventBus modBus) {
         modBus.addListener((DataPackRegistryEvent.NewRegistry event) ->
@@ -40,6 +42,8 @@ public final class IEAttacks {
             case LIGHT -> SLASH_RIGHT;
             case HEAVY -> THRUST;
             case LUNGE -> LUNGE;
+            case RISING -> RISING;
+            case SPIN -> SPIN;
         };
     }
 

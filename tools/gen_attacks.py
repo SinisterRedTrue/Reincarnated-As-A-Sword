@@ -1,8 +1,8 @@
 """Writes the prototype attack definitions (data/intelligent_evolution/intelligent_evolution/attack/*.json).
 
 Poses are in the attack frame (see combat/Keyframe.java): angle/radius/height place the sword's centre around its
-resting point, yaw/pitch/roll aim the blade. HOVER matches the renderer's idle lean so attacks start and end on it.
-Keyframe ticks are cumulative phase boundaries, so the curve and the hit window always line up.
+resting point. Edge cuts rotate that polar motion into the cut plane and use yaw/pitch/roll as blade adjustments.
+HOVER matches the renderer's idle lean. Phase boundaries and intermediate keys control acceleration and contact.
 """
 import json, os
 
@@ -36,7 +36,7 @@ def mirror(frames):
 
 
 def attack(phases, damage, poise, keyframes, cancel_after, combo_window=0, next_=None, knockback=0.4, lift=0.1,
-           tk=0.0, dash=None, impact_tier=1):
+           tk=0.0, dash=None, impact_tier=1, cut_plane=None):
     d = {"phases": phases, "damage": damage, "poise_damage": poise, "knockback": knockback, "lift": lift,
          "cancel_after": cancel_after, "combo_window": combo_window, "impact_tier": impact_tier,
          "keyframes": keyframes}
@@ -46,6 +46,8 @@ def attack(phases, damage, poise, keyframes, cancel_after, combo_window=0, next_
         d["telekinesis_cost"] = tk
     if dash:
         d["dash"] = dash
+    if cut_plane is not None:
+        d["cut_plane"] = cut_plane
     return d
 
 
@@ -53,14 +55,14 @@ def slash_right():
     p = dict(anticipation=2, windup=3, acceleration=2, active=3, impact=1, follow_through=3, recovery=5)
     b = boundaries(p)
     frames = [
-        kf(b[0], **HOVER),
-        kf(b[1], "out", angle=-20, radius=0.3, height=0.1, yaw=-40, pitch=-20, roll=-60),
-        kf(b[2], "in_out", angle=-75, radius=1.0, height=0.25, yaw=-100, pitch=5, roll=-90),
-        kf(b[3], "in", angle=-50, radius=1.6, height=0.2, yaw=-50, pitch=0, roll=-90),
-        kf(b[4], "linear", angle=55, radius=1.7, height=0.05, yaw=60, pitch=-5, roll=-90),
-        kf(b[5], "out", angle=75, radius=1.5, height=0.0, yaw=85, pitch=-8, roll=-90),
-        kf(b[6], "out", angle=95, radius=1.0, height=-0.1, yaw=120, pitch=-20, roll=-80),
-        kf(b[7], "in_out", **HOVER),
+        kf(b[0], pitch=-70),
+        kf(b[1], "out", angle=18, radius=0.35, pitch=-24, roll=-34),
+        kf(b[2], "in_out", angle=96, radius=1.04, pitch=9, roll=-31),
+        kf(b[3], "in", angle=63, radius=1.32),
+        kf(b[4], angle=-46, radius=1.68),
+        kf(b[5], "out", angle=-75, radius=1.53),
+        kf(b[6], "out", angle=-108, radius=0.88, pitch=-16, roll=23),
+        kf(b[7], "in_out", pitch=-70),
     ]
     return p, frames
 
@@ -69,33 +71,62 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     p, right = slash_right()
     attacks = {
-        "slash_right": attack(p, 5, 6, right, cancel_after=12, combo_window=8, next_="intelligent_evolution:slash_left"),
-        "slash_left": attack(p, 5, 6, mirror(right), cancel_after=12, combo_window=8, next_="intelligent_evolution:slash_overhead"),
+        "slash_right": attack(p, 5, 6, right, cancel_after=12, combo_window=8, cut_plane=0,
+                              next_="intelligent_evolution:slash_left"),
+        "slash_left": attack(p, 5, 6, mirror(right), cancel_after=12, combo_window=8, cut_plane=0,
+                             next_="intelligent_evolution:slash_overhead"),
     }
 
     p = dict(anticipation=3, windup=4, acceleration=2, active=3, impact=1, follow_through=3, recovery=6)
     b = boundaries(p)
     attacks["slash_overhead"] = attack(p, 7, 9, [
-        kf(b[0], **HOVER),
-        kf(b[1], "out", radius=0.3, height=0.4, pitch=40),
-        kf(b[2], "in_out", radius=0.6, height=1.2, pitch=110),
-        kf(b[3], "in", radius=1.2, height=1.3, pitch=60),
-        kf(b[4], "linear", radius=1.8, height=0.0, pitch=-40),
-        kf(b[5], "out", radius=1.6, height=-0.4, pitch=-60),
-        kf(b[6], "out", radius=1.1, height=-0.5, pitch=-75),
-        kf(b[7], "in_out", **HOVER),
-    ], cancel_after=17, knockback=0.7, lift=0.15, impact_tier=2)
+        kf(b[0], pitch=-70),
+        kf(b[1], "out", angle=31, radius=0.44, pitch=10, roll=-52),
+        kf(b[2], "in_out", angle=93, radius=1.1, pitch=16, roll=-30),
+        kf(b[3], "in", angle=58, radius=1.4),
+        kf(b[4], angle=-45, radius=1.67),
+        kf(b[5], "out", angle=-69, radius=1.58),
+        kf(b[6], "out", angle=-110, radius=0.87, pitch=-14, roll=24),
+        kf(b[7], "in_out", pitch=-70),
+    ], cancel_after=17, knockback=0.7, lift=0.15, impact_tier=2, cut_plane=90)
+
+    p = dict(anticipation=2, windup=3, acceleration=2, active=3, impact=1, follow_through=3, recovery=6)
+    attacks["slash_rising"] = attack(p, 6, 9, [
+        kf(0, pitch=-70),
+        kf(2, "out", angle=-27, radius=0.36, pitch=-43, roll=30),
+        kf(5, "in_out", angle=-97, radius=0.93, pitch=-7, roll=25),
+        kf(7, "in", angle=-53, radius=1.37),
+        kf(10, angle=41, radius=1.58),
+        kf(11, "out", angle=74, radius=1.44),
+        kf(14, "out", angle=103, radius=0.95, pitch=25, roll=-22),
+        kf(20, "in_out", pitch=-70),
+    ], cancel_after=15, knockback=0.46, lift=0.31, impact_tier=2, cut_plane=49)
+
+    p = dict(anticipation=2, windup=3, acceleration=2, active=6, impact=1, follow_through=3, recovery=6)
+    attacks["telekinetic_spin"] = attack(p, 7, 10, [
+        kf(0, pitch=-70),
+        kf(2, "out", angle=-34, radius=0.25, pitch=-44, roll=39),
+        kf(5, "in_out", angle=-114, radius=0.91, pitch=-12, roll=22),
+        kf(7, "in", angle=-67, radius=1.36),
+        kf(9, angle=53, radius=1.63),
+        kf(11, angle=174, radius=1.55),
+        kf(13, angle=294, radius=1.43),
+        kf(14, "out", angle=329, radius=1.2),
+        kf(17, "out", angle=387, radius=0.74, pitch=-25, roll=-24),
+        kf(23, "in_out", angle=360, pitch=-70),
+    ], cancel_after=17, knockback=0.78, lift=0.13, tk=20, impact_tier=2, cut_plane=13)
 
     p = dict(anticipation=2, windup=5, acceleration=1, active=3, impact=2, follow_through=2, recovery=6)
     b = boundaries(p)
     attacks["thrust"] = attack(p, 9, 14, [
         kf(b[0], **HOVER),
-        kf(b[1], "out", radius=0.1, height=0.1, pitch=-10),
-        kf(b[2], "in_out", radius=-0.45, height=0.1, pitch=0, roll=45),
-        kf(b[3], "in", radius=0.6, height=0.05, pitch=0, roll=90),
-        kf(b[4], "back_out", radius=2.3, height=0.0, pitch=0, roll=120),
-        kf(b[5], "linear", radius=2.4, height=0.0, pitch=0, roll=130),
-        kf(b[6], "out", radius=1.6, height=0.0, pitch=-10, roll=120),
+        kf(b[1], "out", radius=-0.08, height=-0.03, pitch=-38, roll=-18),
+        kf(b[2], "in_out", radius=-0.52, height=0.07, pitch=-5, roll=-10),
+        kf(b[3], "in", radius=0.4, roll=-7),
+        kf(9, radius=1.17, roll=-7),
+        kf(b[4], "out", radius=2.21, roll=-7),
+        kf(b[5], "out", radius=2.42, roll=-7),
+        kf(b[6], "in_out", radius=1.56, pitch=-13, roll=-10),
         kf(b[7], "in_out", **HOVER),
     ], cancel_after=17, knockback=1.0, lift=0.12, impact_tier=2)
 

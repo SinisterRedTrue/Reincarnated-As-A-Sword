@@ -22,7 +22,8 @@ import java.util.Optional;
  */
 public record AttackDefinition(Phases phases, float damage, float poiseDamage, float knockback, float lift,
                                int cancelAfter, int comboWindow, Optional<ResourceLocation> next,
-                               float telekinesisCost, Optional<Dash> dash, int impactTier, List<Keyframe> keyframes) {
+                               float telekinesisCost, Optional<Dash> dash, int impactTier, List<Keyframe> keyframes,
+                               Optional<Float> cutPlane) {
 
     public record Phases(int anticipation, int windup, int acceleration, int active, int impact, int followThrough, int recovery) {
         public static final Codec<Phases> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -79,7 +80,8 @@ public record AttackDefinition(Phases phases, float damage, float poiseDamage, f
             Codec.FLOAT.optionalFieldOf("telekinesis_cost", 0f).forGetter(AttackDefinition::telekinesisCost),
             Dash.CODEC.optionalFieldOf("dash").forGetter(AttackDefinition::dash),
             Codec.INT.optionalFieldOf("impact_tier", 1).forGetter(AttackDefinition::impactTier),
-            Keyframe.CODEC.listOf().fieldOf("keyframes").forGetter(AttackDefinition::keyframes)
+            Keyframe.CODEC.listOf().fieldOf("keyframes").forGetter(AttackDefinition::keyframes),
+            Codec.floatRange(-90f, 90f).optionalFieldOf("cut_plane").forGetter(AttackDefinition::cutPlane)
     ).apply(i, AttackDefinition::new));
 
     public static final Codec<AttackDefinition> CODEC = RAW.validate(AttackDefinition::validate);

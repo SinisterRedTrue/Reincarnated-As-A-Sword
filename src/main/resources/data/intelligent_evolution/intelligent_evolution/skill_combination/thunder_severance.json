@@ -1,0 +1,17 @@
+{
+  "skills": [
+    "intelligent_evolution:air_slash",
+    "intelligent_evolution:thunder_acceleration"
+  ],
+  "behavior": "severance",
+  "window": 11,
+  "cooldown": 150,
+  "mana": 30,
+  "telekinesis": 18,
+  "damage": 13,
+  "duration": 11,
+  "speed": 1.55,
+  "range": 18,
+  "pierce": 2,
+  "color": 10279167
+}

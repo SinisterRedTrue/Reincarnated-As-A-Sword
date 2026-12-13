@@ -70,8 +70,36 @@ neoForge {
             client()
             gameDirectory = project.file('run-capture')
             systemProperty 'intelligent_evolution.autocapture', 'true'
+            systemProperty 'intelligent_evolution.weaponmultiplayer',
+                    providers.gradleProperty('captureWeaponMultiplayer').getOrElse('false')
+            systemProperty 'intelligent_evolution.weaponmotion',
+                    providers.gradleProperty('captureWeaponMotion').getOrElse('false')
             // 1080p so every GUI scale 1-4 is available for HUD shots
             programArguments.addAll '--width', '1920', '--height', '1080'
+        }
+
+        combatLabCapture {
+            client()
+            gameDirectory = project.file(providers.gradleProperty('combatLabCaptureDirectory').getOrElse('build/combat-lab-run'))
+            systemProperty 'intelligent_evolution.autocapture', 'true'
+            systemProperty 'intelligent_evolution.combatLabCapture', 'true'
+            programArguments.addAll '--username', 'CombatLab', '--width', '1280', '--height', '720'
+        }
+
+        heldBladeWielder {
+            client()
+            gameDirectory = project.file('build/held-blade-network/wielder')
+            systemProperty 'intelligent_evolution.autocapture', 'true'
+            systemProperty 'intelligent_evolution.heldBladeNetworkCapture', 'wielder'
+            programArguments.addAll '--username', 'BladeWielder', '--width', '1280', '--height', '720'
+        }
+
+        heldBladeSword {
+            client()
+            gameDirectory = project.file('build/held-blade-network/sword')
+            systemProperty 'intelligent_evolution.heldBladeNetworkCapture', 'sword'
+            programArguments.addAll '--username', 'BladeObserver', '--quickPlayMultiplayer', '127.0.0.1:25872',
+                    '--width', '1280', '--height', '720'
         }
 
         // P11 two-client test (tools/mp-test.sh): a dedicated server in run-mp/ and two scripted clients
@@ -94,6 +122,14 @@ neoForge {
             gameDirectory = project.file('run-mp-b')
             systemProperty 'intelligent_evolution.mpcapture', 'B'
             programArguments.addAll '--username', 'DevB', '--quickPlayMultiplayer', mpJoin, '--width', '1280', '--height', '720'
+        }
+
+        capturePartner {
+            client()
+            gameDirectory = project.file('run-capture/partner')
+            systemProperty 'intelligent_evolution.weaponpartner', 'true'
+            programArguments.addAll '--username', 'WeaponPartner', '--quickPlayMultiplayer', '127.0.0.1:25871',
+                    '--width', '1280', '--height', '720'
         }
 
         server {

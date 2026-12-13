@@ -81,7 +81,7 @@ public final class AutoCapture {
     private static int evolutionPlays;
     private static final String WORLD = "ie_capture";
     private static final boolean ENABLED = Boolean.getBoolean("intelligent_evolution.autocapture");
-    private static final int TIMEOUT_TICKS = 20 * 180;
+    private static final int TIMEOUT_TICKS = 20 * (CombatLabCapture.ENABLED ? 420 : 180);
 
     private static boolean worldRequested;
     private static int titleTicks;
@@ -90,7 +90,10 @@ public final class AutoCapture {
     private static final List<String> results = new ArrayList<>();
 
     public static void registerGameEvents(IEventBus gameBus) {
+        WeaponCapture.registerPartner(gameBus);
+        HeldBladeNetworkCapture.register(gameBus);
         if (!ENABLED) return;
+        if (CombatLabCapture.ENABLED) CombatLabCapture.register(gameBus);
         IntelligentEvolution.LOGGER.warn("AutoCapture enabled: this client will create a world, take screenshots and quit");
         gameBus.addListener(AutoCapture::onClientTick);
     }
@@ -107,6 +110,7 @@ public final class AutoCapture {
             if (!worldRequested && mc.screen instanceof TitleScreen && ++titleTicks > 20) openWorld(mc);
             return;
         }
+        if (mc.isPaused()) return;
         tick++;
         runScript(mc, mc.player);
     }
@@ -143,6 +147,19 @@ public final class AutoCapture {
     }
 
     private static void runScript(Minecraft mc, LocalPlayer player) {
+        if (HeldBladeNetworkCapture.WIELDER) {
+            HeldBladeNetworkCapture.wielder(mc, player, tick);
+            return;
+        }
+        if (CombatLabCapture.ENABLED) {
+            CombatLabCapture.run(mc, player, tick);
+            return;
+        }
+        if (tick >= 1940) {
+            WeaponCapture.run(mc, player, tick - 250);
+            return;
+        }
+        WeaponCapture.parkPeer(mc, player, tick);
         Vec3 pos = player.position();
         if (lastPos != null) recentSpeeds[tick % recentSpeeds.length] = pos.distanceTo(lastPos);
         lastPos = pos;
@@ -197,6 +214,7 @@ public final class AutoCapture {
                 mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
                 look(player, 0f, 0f);
             }
+            case 120 -> WeaponCapture.openLoopback(mc, player);
             // ---- flight: cruise, boost, glide, banked turn, climb
             case 100 -> hold(mc.options.keyUp, true);
             case 125 -> {
@@ -557,8 +575,8 @@ public final class AutoCapture {
                         ImpactFrame.started == framesBefore + 1 && r != null && r.tier() == 3);
                 check("impact frame masks the attacker and the dummy", r != null && r.attackerId() == player.getId()
                         && mc.level.getEntity(r.targetId()) instanceof com.intelligentevolution.combat.TrainingDummyEntity);
-                check("impact frame at full strength while held (" + fmt(ImpactFrame.lastStrength) + ")",
-                        ImpactFrame.lastStrength > 0.7f);
+                check("impact frame honors reduced flashing at peak (" + fmt(ImpactFrame.lastStrength) + ")",
+                        Math.abs(ImpactFrame.lastStrength - 0.62f) < 0.01f);
                 shot(mc, "p8_1_major_hit_reduced_flashing");
             }
             case 1206 -> {
@@ -667,8 +685,9 @@ public final class AutoCapture {
                 playsBefore = VfxLibrary.plays(VfxIds.FLAME_CRESCENT);
                 click(mc.options.keyUse);
             }
-            case 1378 -> {
-                check("heavy attack under Flame Blade releases a flame crescent", VfxLibrary.plays(VfxIds.FLAME_CRESCENT) == playsBefore + 1);
+            case 1381 -> {
+                check("heavy attack under Flame Blade releases a flame crescent (" + (VfxLibrary.plays(VfxIds.FLAME_CRESCENT) - playsBefore)
+                        + " event)", VfxLibrary.plays(VfxIds.FLAME_CRESCENT) == playsBefore + 1);
                 shot(mc, "p9_4_flame_crescent");
             }
             case 1384 -> onServer(mc, player.getUUID(), (server, sp) -> {
@@ -764,29 +783,28 @@ public final class AutoCapture {
             case 1480 -> {
                 check("every crystal in view has its effect (" + com.intelligentevolution.client.crystal.CrystalClient.effects() + ")",
                         com.intelligentevolution.client.crystal.CrystalClient.effects() == 3);
-                check("the nearest crystal offers absorption (prompt)", com.intelligentevolution.client.crystal.CrystalClient.capturesUse());
+                check("the nearest crystal shows the strike hint", com.intelligentevolution.client.crystal.CrystalClient.strikeHint());
                 shot(mc, "p10_1_crystals_and_prompt");
             }
             case 1486 -> {
                 playsBefore = VfxLibrary.plays(VfxIds.CRYSTAL_ABSORBED);
-                hold(mc.options.keyUse, true);
+                crystalContactsBefore = VfxLibrary.plays(VfxIds.CRYSTAL_CONTACT);
+                look(player, 0, 10);
+                click(mc.options.keyUse);
             }
-            case 1492 -> {
-                check("holding use starts absorbing", com.intelligentevolution.client.crystal.CrystalClient.absorbing());
-                onServer(mc, player.getUUID(), (server, sp) -> check("server: this sword is absorbing the flame crystal",
-                        com.intelligentevolution.crystal.CrystalService.absorbing(sp) != null
-                                && com.intelligentevolution.crystal.CrystalService.absorbing(sp).rarity()
-                                == com.intelligentevolution.crystal.CrystalRarity.UNCOMMON));
+            case 1499 -> {
+                check("thrust contacts exactly one crystal", VfxLibrary.plays(VfxIds.CRYSTAL_CONTACT) == crystalContactsBefore + 1);
+                onServer(mc, player.getUUID(), (server, sp) -> check("the contacted stone names this Sword as recipient",
+                        sp.serverLevel().getEntities(IEEntities.MAGIC_CRYSTAL.get(), stone -> stone.absorber() == sp.getId()).size() == 1));
+                shot(mc, "crystal_shell_fractures");
             }
             case 1502 -> {
-                check("holding use near a crystal does not thrust (" + ClientCombat.local().currentId() + ")",
-                        !String.valueOf(ClientCombat.local().currentId()).contains("thrust"));
-                shot(mc, "p10_2_absorbing");
+                check("the special crystal interaction still uses the real thrust", IEAttacks.THRUST.equals(ClientCombat.local().currentId()));
+                shot(mc, "crystal_shards_separate");
             }
-            case 1511 -> shot(mc, "p10_3_absorbing_late");
-            case 1521 -> shot(mc, "p10_4_absorbed_flash");
+            case 1511 -> shot(mc, "crystal_energy_transfers");
+            case 1521 -> shot(mc, "crystal_core_receives_energy");
             case 1530 -> {
-                hold(mc.options.keyUse, false);
                 check("absorption finished: core flash played", VfxLibrary.plays(VfxIds.CRYSTAL_ABSORBED) == playsBefore + 1);
                 onServer(mc, player.getUUID(), (server, sp) -> {
                     var d = SwordFormService.data(sp);
@@ -922,7 +940,39 @@ public final class AutoCapture {
                 // leave the reused world with a fresh stage I sword so the next run's earlier scenes look as before
                 onServer(mc, player.getUUID(), (server, sp) -> SwordFormService.reset(sp));
             }
-            case 1830 -> finish(mc);
+            case 1840 -> {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                onServer(mc, player.getUUID(), (server, sp) -> {
+                    com.intelligentevolution.resonance.ResonanceService.setWielder(sp, true);
+                    sp.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,
+                            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+                });
+            }
+            case 1852 -> {
+                resonanceStepBefore = VfxLibrary.plays(VfxIds.RESONANCE_STEP);
+                sendResonanceInput(com.intelligentevolution.resonance.ResonanceInput.Action.STEP);
+            }
+            case 1856 -> shot(mc, "resonance_phantom_step");
+            case 1867 -> {
+                check("Phantom Step sends a server-confirmed VFX cue",
+                        VfxLibrary.plays(VfxIds.RESONANCE_STEP) == resonanceStepBefore + 1);
+                resonanceRushBefore = VfxLibrary.plays(VfxIds.RESONANCE_RUSH);
+                sendResonanceInput(com.intelligentevolution.resonance.ResonanceInput.Action.RUSH);
+            }
+            case 1876 -> shot(mc, "resonance_blade_rush");
+            case 1890 -> {
+                check("Blade Rush sends a server-confirmed VFX cue",
+                        VfxLibrary.plays(VfxIds.RESONANCE_RUSH) == resonanceRushBefore + 1);
+                var heading = Vec3.directionFromRotation(0, player.getYRot());
+                VfxLibrary.play(VfxIds.RESONANCE_OVERDRIVE, new VfxLibrary.Params(
+                        player.position(), heading, 1, 0x66D5FF, player.getId(), 42));
+                com.intelligentevolution.client.ResonanceClient.play(player, IntelligentEvolution.id("resonance_overdrive"));
+            }
+            case 1895 -> shot(mc, "resonance_overdrive_preview");
+            case 1920 -> {
+                onServer(mc, player.getUUID(), (server, sp) ->
+                        com.intelligentevolution.resonance.ResonanceService.setWielder(sp, false));
+            }
             default -> {
                 if (tick > 200 && tick < 230) turn(player, 4f);
             }
@@ -933,8 +983,14 @@ public final class AutoCapture {
     private static int hitsBefore8, framesBefore;
     private static volatile int castsBefore;
     private static int usesBefore, playsBefore, dischargesBefore, chargesBefore;
+    private static int resonanceStepBefore, resonanceRushBefore, crystalContactsBefore;
     private static float maxLag, maxCamera, minSparkScale = 1f;
     private static boolean tracking;
+
+    private static void sendResonanceInput(com.intelligentevolution.resonance.ResonanceInput.Action action) {
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                new com.intelligentevolution.resonance.ResonanceInput(action.ordinal(), 0, 1, 0));
+    }
 
     /** Leaves the dummy one point of poise, so the next slash breaks it (a major hit). */
     private static void primePoise(Minecraft mc, LocalPlayer player) {
@@ -986,7 +1042,7 @@ public final class AutoCapture {
         player.yBodyRot = from + degrees;
     }
 
-    private static void look(LocalPlayer player, float yaw, float pitch) {
+    static void look(LocalPlayer player, float yaw, float pitch) {
         player.setYRot(yaw);
         player.setXRot(pitch);
         player.yRotO = yaw;
@@ -995,9 +1051,9 @@ public final class AutoCapture {
         player.yBodyRot = yaw;
     }
 
-    private interface ServerAction { void run(MinecraftServer server, ServerPlayer player); }
+    interface ServerAction { void run(MinecraftServer server, ServerPlayer player); }
 
-    private static void onServer(Minecraft mc, UUID id, ServerAction action) {
+    static void onServer(Minecraft mc, UUID id, ServerAction action) {
         MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) { results.add("FAIL no integrated server"); return; }
         server.execute(() -> {
@@ -1007,11 +1063,15 @@ public final class AutoCapture {
         });
     }
 
-    private static synchronized void check(String what, boolean ok) {
+    static synchronized void check(String what, boolean ok) {
         results.add((ok ? "PASS " : "FAIL ") + what);
     }
 
-    private static void shot(Minecraft mc, String name) {
+    static synchronized void note(String what) {
+        results.add("INFO " + what);
+    }
+
+    static void shot(Minecraft mc, String name) {
         if (mc.player != null) {
             ClientCombat.AttackView v = ClientCombat.view(mc.player, 1f);
             results.add("INFO " + name + " camera " + mc.gameRenderer.getMainCamera().getPosition() + " player " + mc.player.position()
@@ -1022,7 +1082,7 @@ public final class AutoCapture {
         results.add("SHOT screenshots/" + name + ".png");
     }
 
-    private static void finish(Minecraft mc) {
+    static void writeResults(Minecraft mc) {
         Path out = mc.gameDirectory.toPath().resolve("autocapture/results.txt");
         try {
             Files.createDirectories(out.getParent());
@@ -1033,6 +1093,10 @@ public final class AutoCapture {
         } catch (IOException e) {
             IntelligentEvolution.LOGGER.error("AutoCapture could not write results", e);
         }
+    }
+
+    static void finish(Minecraft mc) {
+        writeResults(mc);
         mc.stop();
     }
 

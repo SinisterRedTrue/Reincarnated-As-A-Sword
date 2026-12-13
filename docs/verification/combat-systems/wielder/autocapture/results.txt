@@ -1,0 +1,12 @@
+PASS two real connections paired, with the Sword on TCP
+PASS Wielder client sees the mounted Stage II Sword
+PASS the server confirmed a Stage II right cut before the left cut
+INFO wielder_stage_ii_left_contact camera (11.807099461555481, 66.34097403287888, 16.429635286331177) player (12.5, 65.0, 12.5)
+SHOT screenshots/wielder_stage_ii_left_contact.png
+PASS Wielder front view aligned Stage II left contact (19 frames, start tick 416, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)
+PASS the server confirmed damage on the Stage II left cut's contact target
+PASS the server left the nearby target outside the swept blade untouched
+INFO wielder_stage_ii_left_first_person camera (12.5, 66.61999988555908, 12.5) player (12.5, 65.0, 12.5)
+SHOT screenshots/wielder_stage_ii_left_first_person.png
+PASS PAL rendered the held Sword in the Wielder's first-person pass
+PASS Wielder first-person view aligned Stage II left contact (24 frames, start tick 473, max centre 0.00000 tip 0.00000 edge 0.00000 blocks, inside volume true)

@@ -65,7 +65,7 @@ final class FlameBlade {
         SkillDefinition skill = def(player);
         if (skill == null) return;
         // Burning trail: where the blade passed during its hit window.
-        if (def.inHitWindow(t)) {
+        if (def.inHitWindow(t) && !player.isPassenger()) {
             BladePose pose = BladePose.of(def, t, yaw, pitch);
             s.fireTrail.add(new Segment(pose.point(player.position(), BladePose.GUARD_Z), pose.point(player.position(), BladePose.TIP_Z),
                     now + (int) skill.param("trail_ticks", 20f)));

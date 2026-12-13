@@ -10,6 +10,8 @@ import com.intelligentevolution.network.AttackInputPayload;
 import com.intelligentevolution.network.AttackStatePayload;
 import com.intelligentevolution.sword.SwordFormRules;
 import com.intelligentevolution.sword.SwordFormService;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
@@ -23,8 +25,10 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -48,6 +52,15 @@ public final class ClientCombat {
     private static final AttackStateMachine local = new AttackStateMachine();
     private static final Map<Integer, Remote> remote = new HashMap<>();
     private static long clientTicks;
+    private static final KeyMapping RISING = new KeyMapping("key.intelligent_evolution.rising_cut",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, "key.categories.intelligent_evolution.resonance");
+    private static final KeyMapping SPIN = new KeyMapping("key.intelligent_evolution.spin_cut",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, "key.categories.intelligent_evolution.resonance");
+
+    public static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(RISING);
+        event.register(SPIN);
+    }
 
     public static void registerGameEvents(IEventBus gameBus) {
         gameBus.addListener(ClientCombat::onClientTickPre);
@@ -68,9 +81,9 @@ public final class ClientCombat {
         boolean attackClicked = false;
         while (mc.options.keyAttack.consumeClick()) attackClicked = true;
         if (attackClicked) attack(FlightController.isBoosting() ? AttackKind.LUNGE : AttackKind.LIGHT);
-        if (com.intelligentevolution.client.crystal.CrystalClient.capturesUse()) {
-            while (mc.options.keyUse.consumeClick()) ; // held to absorb a crystal, not a thrust
-        } else if (!aimsAtInteractable(mc)) {
+        if (RISING.consumeClick()) attack(AttackKind.RISING);
+        if (SPIN.consumeClick()) attack(AttackKind.SPIN);
+        if (!aimsAtInteractable(mc)) {
             boolean useClicked = false;
             while (mc.options.keyUse.consumeClick()) useClicked = true;
             if (useClicked) attack(AttackKind.HEAVY);
@@ -102,7 +115,7 @@ public final class ClientCombat {
     /** Queues an attack locally (prediction) and sends the intent to the server. */
     public static void attack(AttackKind kind) {
         LocalPlayer player = swordPlayer();
-        if (player == null) return;
+        if (player == null || player.isPassenger() || com.intelligentevolution.client.ResonanceClient.combatLocked()) return;
         float[] aim = LockOn.aim(player);
         local.queue(kind, aim[0], aim[1]);
         PacketDistributor.sendToServer(new AttackInputPayload(kind, aim[0], aim[1]));

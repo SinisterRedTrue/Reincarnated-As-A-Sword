@@ -1,6 +1,5 @@
 package com.intelligentevolution.client.network;
 
-import com.intelligentevolution.client.dev.DevSmokeTests;
 import com.intelligentevolution.client.hud.SystemNotifications;
 import com.intelligentevolution.client.combat.ClientCombat;
 import com.intelligentevolution.client.combat.CombatDebugRenderer;
@@ -8,6 +7,7 @@ import com.intelligentevolution.network.AttackStatePayload;
 import com.intelligentevolution.network.DebugTogglePayload;
 import com.intelligentevolution.network.NotifyPayload;
 import com.intelligentevolution.network.SwordResourcesPayload;
+import com.intelligentevolution.network.WielderAnimationPayload;
 import com.intelligentevolution.sword.SwordData;
 import com.intelligentevolution.sword.SwordFormService;
 import net.minecraft.client.Minecraft;
@@ -19,6 +19,14 @@ public final class ClientPayloadHandler {
     /** Received-event counters (dev checks: the two-client test and the capture script). */
     public static int attackStates, vfxEvents, hitEvents;
 
+    public static void handleWielderAnimation(WielderAnimationPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getEntity(payload.entityId()) instanceof AbstractClientPlayer player) {
+            com.intelligentevolution.client.ResonanceClient.play(player, payload.clip(), payload.startTick(),
+                    payload.yaw(), payload.pitch(), payload.eyeHeight());
+        }
+    }
+
     /** Owner-only resource update; applied to the client copy of the player's SwordData. */
     public static void handleResources(SwordResourcesPayload payload) {
         Minecraft mc = Minecraft.getInstance();
@@ -26,6 +34,7 @@ public final class ClientPayloadHandler {
         SwordData data = SwordFormService.data(mc.player);
         data.setMana(payload.mana());
         data.setTelekinesis(payload.telekinesis());
+        com.intelligentevolution.client.flight.FlightController.syncEndurance(payload.exhausted(), payload.unlimitedFlight());
     }
 
     public static void handleNotify(NotifyPayload payload) {
@@ -39,6 +48,8 @@ public final class ClientPayloadHandler {
 
     public static void handleDebugToggle(DebugTogglePayload payload) {
         if (DebugTogglePayload.HITBOXES.equals(payload.key())) CombatDebugRenderer.enabled = payload.enabled();
+        if (DebugTogglePayload.SKILL_TREE.equals(payload.key()))
+            com.intelligentevolution.client.screen.SwordScreen.enableDiagnostics(payload.enabled());
     }
 
     public static void handleVfx(com.intelligentevolution.network.VfxEventPayload payload) {

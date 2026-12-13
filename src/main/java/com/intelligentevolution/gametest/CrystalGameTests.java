@@ -9,7 +9,9 @@ import com.intelligentevolution.crystal.CrystalSource;
 import com.intelligentevolution.crystal.CrystalSources;
 import com.intelligentevolution.crystal.FarmGuard;
 import com.intelligentevolution.crystal.MagicCrystalEntity;
-import com.intelligentevolution.network.CrystalAbsorbPayload;
+import com.intelligentevolution.network.HitConfirmedPayload;
+import com.intelligentevolution.combat.AttackKind;
+import com.intelligentevolution.combat.SwordCombat;
 import com.intelligentevolution.registry.IEEntities;
 import com.intelligentevolution.skill.IESkills;
 import com.intelligentevolution.sword.SkillProgress;
@@ -206,19 +208,20 @@ public final class CrystalGameTests {
     }
 
     @GameTest(template = "arena", timeoutTicks = 100)
-    public static void absorbingTeachesTheSkillOnce(GameTestHelper helper) {
+    public static void cuttingTeachesTheSkillOnce(GameTestHelper helper) {
         ServerPlayer player = sword(helper, new Vec3(2.5, 2, 2.5));
-        ServerPlayer rival = sword(helper, new Vec3(3.5, 2, 2.5));
+        ServerPlayer rival = sword(helper, new Vec3(2.5, 2, 2.5));
         MagicCrystalEntity crystal = testCrystal(helper, new Vec3(2.5, 2, 4.0), player);
         MagicCrystalEntity far = testCrystal(helper, new Vec3(2.5, 2, 12.0), player);
-        helper.assertTrue(CrystalService.start(rival, crystal) == CrystalService.Result.CLAIMED, "the killer's claim holds for 10 s");
-        helper.assertTrue(CrystalService.start(player, far) == CrystalService.Result.TOO_FAR, "too far away to start");
-        helper.assertTrue(CrystalService.start(player, crystal) == CrystalService.Result.OK, "start");
-        helper.assertTrue(crystal.absorber() == player.getId(), "synced absorber");
+        thrust(rival);
+        helper.assertTrue(crystal.absorbStart() == 0, "the killer's claim protects against a rival's blade");
+        thrust(player);
+        helper.assertTrue(far.absorbStart() == 0, "a blade sweep cannot reach a distant stone");
+        helper.assertTrue(crystal.absorber() == player.getId(), "a physical blade strike starts fracture");
         SwordData data = SwordFormService.data(player);
         int before = CrystalService.absorbed;
         helper.runAfterDelay(CrystalService.ABSORB_TICKS - 5, () ->
-                helper.assertFalse(data.knows(IESkills.FLAME_BLADE), "nothing before 1.5 s"));
+                helper.assertFalse(data.knows(IESkills.FLAME_BLADE), "nothing before the fracture and transfer finish"));
         helper.runAfterDelay(CrystalService.ABSORB_TICKS + 3, () -> {
             helper.assertTrue(crystal.isRemoved(), "the crystal is gone");
             helper.assertTrue(CrystalService.absorbed >= before + 1, "absorbed (counter is shared with parallel tests)");
@@ -226,7 +229,8 @@ public final class CrystalGameTests {
             helper.assertTrue(data.evolutionXp() == 25, "evolution XP");
             helper.assertTrue(data.absorbedCount(ResourceLocation.withDefaultNamespace("blaze")) == 1, "absorption recorded per mob type");
             helper.assertTrue(CrystalLedger.get(helper.getLevel().getServer()).isConsumed(crystal.getUUID()), "UUID in the ledger");
-            helper.assertTrue(CrystalService.start(player, crystal) == CrystalService.Result.GONE, "cannot absorb it again");
+            thrust(player);
+            helper.assertTrue(data.evolutionXp() == 25, "repeating the strike cannot award the same stone twice");
             far.discard();
             remove(helper, player, rival);
             helper.succeed();
@@ -234,23 +238,18 @@ public final class CrystalGameTests {
     }
 
     @GameTest(template = "arena", timeoutTicks = 60)
-    public static void flyingAwayInterruptsAbsorption(GameTestHelper helper) {
+    public static void progressionSurvivesFlyingAwayFromShards(GameTestHelper helper) {
         ServerPlayer player = sword(helper, new Vec3(2.5, 2, 2.5));
         MagicCrystalEntity crystal = testCrystal(helper, new Vec3(2.5, 2, 4.0), player);
-        helper.assertTrue(CrystalService.start(player, crystal) == CrystalService.Result.OK, "start");
+        thrust(player);
+        helper.assertTrue(crystal.absorber() == player.getId(), "the blade struck the stone");
         helper.runAfterDelay(10, () -> {
             Vec3 away = helper.absoluteVec(new Vec3(2.5, 2, 12.5));
             player.teleportTo(away.x, away.y, away.z);
         });
-        helper.runAfterDelay(14, () -> {
-            helper.assertTrue(crystal.absorber() == -1 && !crystal.isRemoved(), "interrupted, the crystal stays");
-            helper.assertFalse(SwordFormService.data(player).knows(IESkills.FLAME_BLADE), "nothing learned");
-            Vec3 back = helper.absoluteVec(new Vec3(2.5, 2, 2.5));
-            player.teleportTo(back.x, back.y, back.z);
-            helper.assertTrue(CrystalService.start(player, crystal) == CrystalService.Result.OK, "can start again");
-            CrystalService.request(player, crystal.getId(), false);
-            helper.assertTrue(crystal.absorber() == -1, "releasing the key stops it");
-            crystal.discard();
+        helper.runAfterDelay(CrystalService.ABSORB_TICKS + 3, () -> {
+            helper.assertTrue(crystal.isRemoved(), "shards do not re-form if the Sword flies away");
+            helper.assertTrue(SwordFormService.data(player).knows(IESkills.FLAME_BLADE), "energy reaches the Sword");
             remove(helper, player);
             helper.succeed();
         });
@@ -262,7 +261,8 @@ public final class CrystalGameTests {
         MagicCrystalEntity crystal = testCrystal(helper, new Vec3(2.5, 2, 4.0), player);
         CompoundTag saved = new CompoundTag();
         crystal.save(saved); // a stale chunk copy
-        helper.assertTrue(CrystalService.start(player, crystal) == CrystalService.Result.OK, "start");
+        thrust(player);
+        helper.assertTrue(crystal.absorber() == player.getId(), "the blade struck the stone");
         helper.runAfterDelay(CrystalService.ABSORB_TICKS + 3, () -> {
             helper.assertTrue(crystal.isRemoved(), "absorbed");
             var copy = EntityType.create(saved, helper.getLevel()).orElseThrow();
@@ -272,6 +272,31 @@ public final class CrystalGameTests {
                     "the ledger refuses the old copy");
             int xp = SwordFormService.data(player).evolutionXp();
             helper.assertTrue(xp == 25, "rewarded once, xp " + xp);
+            remove(helper, player);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "arena", timeoutTicks = 100)
+    public static void struckCrystalKeepsItsRecipientAcrossReload(GameTestHelper helper) {
+        ServerPlayer player = sword(helper, new Vec3(2.5, 2, 2.5));
+        MagicCrystalEntity crystal = testCrystal(helper, new Vec3(2.5, 2, 4), player);
+        thrust(player);
+        helper.assertTrue(crystal.absorber() == player.getId(), "the Sword earns pending credit on blade contact");
+        CompoundTag pending = new CompoundTag();
+        crystal.save(pending);
+        crystal.discard();
+        helper.runAfterDelay(3, () -> {
+            var restored = (MagicCrystalEntity) EntityType.create(pending, helper.getLevel()).orElseThrow();
+            helper.assertTrue(restored.absorbStart() == crystal.absorbStart(), "the fracture timestamp survives serialization");
+            helper.assertTrue(helper.getLevel().addFreshEntity(restored), "the pending stone is loaded");
+        });
+        helper.runAfterDelay(CrystalService.ABSORB_TICKS + 4, () -> {
+            SwordData data = SwordFormService.data(player);
+            helper.assertTrue(data.evolutionXp() == 25 && data.knows(IESkills.FLAME_BLADE),
+                    "the restored stone awards its original recipient exactly once");
+            helper.assertTrue(CrystalLedger.get(helper.getLevel().getServer()).isConsumed(crystal.getUUID()),
+                    "the restored stone reaches the same persistent duplicate guard");
             remove(helper, player);
             helper.succeed();
         });
@@ -295,12 +320,20 @@ public final class CrystalGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void crystalAbsorbPayloadRoundTrip(GameTestHelper helper) {
-        CrystalAbsorbPayload p = new CrystalAbsorbPayload(123456, true);
+    public static void crystalCuePayloadRoundTrip(GameTestHelper helper) {
+        HitConfirmedPayload p = new HitConfirmedPayload(123456, 25, 2, new Vec3(2, 3, 4), new Vec3(0, 0, 1),
+                HitConfirmedPayload.CRYSTAL);
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        CrystalAbsorbPayload.STREAM_CODEC.encode(buf, p);
-        helper.assertTrue(CrystalAbsorbPayload.STREAM_CODEC.decode(buf).equals(p), "round trip");
+        HitConfirmedPayload.STREAM_CODEC.encode(buf, p);
+        helper.assertTrue(HitConfirmedPayload.STREAM_CODEC.decode(buf).equals(p), "retain the rare-crystal flag");
+        buf.release();
         helper.succeed();
+    }
+
+    private static void thrust(ServerPlayer player) {
+        SwordCombat.cancelAttack(player);
+        SwordCombat.onInput(player, AttackKind.HEAVY, 0, 0);
+        for (int i = 0; i < 24; i++) SwordCombat.tick(player);
     }
 
     private CrystalGameTests() {}

@@ -52,6 +52,9 @@ public final class AbilityService {
         long flameUntil;
         int flameLevel;
         int casts;
+        @Nullable ComboService.Prime prime;
+        @Nullable ComboService.Active comboCast;
+        @Nullable ComboService.Active plasma;
 
         /** Total successful casts (tests). */
         public int casts() {
@@ -95,9 +98,22 @@ public final class AbilityService {
         return r;
     }
 
+    public static void useCombo(ServerPlayer player, int slot, float yaw, float pitch) {
+        if (slot < 0 || slot >= SwordData.EQUIP_SLOTS) return;
+        showComboResult(player, ComboService.press(player, player, SwordFormService.data(player).equipped(slot), yaw, pitch));
+    }
+
+    public static void showComboResult(ServerPlayer actor, ComboService.Result result) {
+        if (result != ComboService.Result.PRIMED && result != ComboService.Result.COMBINED) {
+            actor.displayClientMessage(Component.translatable("ability.intelligent_evolution.combo."
+                    + result.name().toLowerCase(java.util.Locale.ROOT)), true);
+        }
+    }
+
     /** Casts {@code skill}. {@code free}: ignore learned/cooldown/mana (dev command). */
     public static Result cast(ServerPlayer player, ResourceLocation skill, float yaw, float pitch, boolean free) {
         if (!SwordFormService.isSword(player) || !player.isAlive() || player.isSpectator()) return Result.NOT_SWORD;
+        if (com.intelligentevolution.resonance.ResonanceService.locked(player)) return Result.BUSY;
         SkillDefinition def = IESkills.get(player.level().registryAccess(), skill);
         if (def == null) return Result.UNKNOWN;
         if (def.passive()) return Result.PASSIVE;
@@ -114,7 +130,10 @@ public final class AbilityService {
         Result r;
         if (skill.equals(IESkills.AIR_SLASH)) r = AirSlash.cast(player, def, level, yaw, pitch);
         else if (skill.equals(IESkills.FLAME_BLADE)) r = FlameBlade.cast(player, def, level);
-        else if (skill.equals(IESkills.THUNDER_ACCELERATION)) r = ThunderAcceleration.cast(player, def, level, yaw, pitch);
+        else if (skill.equals(IESkills.THUNDER_ACCELERATION)) {
+            r = ThunderAcceleration.cast(player, def, level, yaw, pitch);
+            if (r == Result.OK) com.intelligentevolution.resonance.ResonanceService.releaseSword(player);
+        }
         else r = Result.UNKNOWN;
         if (r != Result.OK) return r;
 
@@ -132,7 +151,8 @@ public final class AbilityService {
     /** Elemental affinity × magic power relative to the default sword, for damage scaling. */
     static float power(ServerPlayer player, String element) {
         SwordStats stats = SwordFormService.data(player).stats();
-        return stats.affinity(element) * stats.magicPower() / SwordStats.DEFAULT.magicPower();
+        return stats.affinity(element) * stats.magicPower() / SwordStats.DEFAULT.magicPower()
+                * com.intelligentevolution.resonance.ResonanceService.magic(player);
     }
 
     // ------------------------------------------------------------------ ticking
@@ -144,6 +164,7 @@ public final class AbilityService {
         State s = state(player);
         AirSlash.onAttackTick(player, s, attackId, def, t);
         FlameBlade.onAttackTick(player, s, attackId, def, t, yaw, pitch);
+        ComboService.onSwordAttack(player, attackId, t, def.phases().hitStart() + 1, yaw, pitch);
     }
 
     /** Per-player tick, after combat (driven by SwordServerTick). */
@@ -154,11 +175,18 @@ public final class AbilityService {
             s.airSlash = null;
             s.thunder = null;
             s.fireTrail.clear();
+            s.prime = null;
+            s.comboCast = null;
+            s.plasma = null;
             if (s.flameUntil != 0) FlameBlade.end(player, s);
             return;
         }
         ThunderAcceleration.tick(player, s);
         FlameBlade.tick(player, s);
+        long now = player.level().getGameTime();
+        if (s.prime != null && now - s.prime.time() > 30) s.prime = null;
+        if (s.comboCast != null && now >= s.comboCast.expires()) s.comboCast = null;
+        if (s.plasma != null && now >= s.plasma.expires()) s.plasma = null;
     }
 
     /**
@@ -172,11 +200,21 @@ public final class AbilityService {
         s.thunder = null;
         s.airSlash = null;
         s.fireTrail.clear();
+        s.comboCast = null;
+        s.prime = null;
     }
 
     static void launch(ServerLevel level, SlashProjectile projectile) {
         PROJECTILES.computeIfAbsent(level, l -> new ArrayList<>()).add(projectile);
         projectile.announce(level);
+    }
+
+    public static void launchResonantCounter(ServerPlayer player, Vec3 origin, Vec3 dir, float damage) {
+        var spec = new SwordCombat.HitSpec(damage, com.intelligentevolution.combat.IEDamageTypes.SWORD_MAGIC,
+                0.6f, 0.08f, 3f, SwordCombat.TIER_MAJOR, com.intelligentevolution.network.HitConfirmedPayload.RESONANT,
+                false, 0x60D7FF);
+        launch(player.serverLevel(), new SlashProjectile(player, SlashProjectile.Kind.RESONANT, origin, dir,
+                14f, 1.1f, 1.15f, 10.0, 1, spec, 1f, 0));
     }
 
     private static void onLevelTick(LevelTickEvent.Post event) {
@@ -214,6 +252,8 @@ public final class AbilityService {
     }
 
     public static Vec3 swordCentre(ServerPlayer player) {
+        Vec3 held = com.intelligentevolution.resonance.ResonanceService.heldCentre(player);
+        if (held != null) return held;
         return player.position().add(0, com.intelligentevolution.sword.SwordFormRules.HEIGHT * 0.5, 0);
     }
 

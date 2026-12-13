@@ -25,14 +25,14 @@ public final class IEEntities {
                     .sized(0.6f, 1.95f)
                     .build("training_dummy"));
 
-    /** Magic crystal dropped by mobs a sword kills (P10). Drawn by the client effect system. */
+    /** Crystal entity with a GeckoLib core and a Veil fracture composition. */
     public static final DeferredHolder<EntityType<?>, EntityType<com.intelligentevolution.crystal.MagicCrystalEntity>> MAGIC_CRYSTAL =
             ENTITY_TYPES.register("magic_crystal", () -> EntityType.Builder.<com.intelligentevolution.crystal.MagicCrystalEntity>of(
                             com.intelligentevolution.crystal.MagicCrystalEntity::new, MobCategory.MISC)
                     .sized(0.5f, 0.8f)
                     .fireImmune()
                     .clientTrackingRange(8)
-                    .updateInterval(4)
+                    .updateInterval(8)
                     .build("magic_crystal"));
 
     private IEEntities() {}

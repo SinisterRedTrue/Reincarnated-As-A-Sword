@@ -13,18 +13,24 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.Optional;
 import java.util.UUID;
 
 /**
  * A magic crystal dropped by a mob a sword killed. Server-authoritative: it falls to the ground and rests; only its
- * claimant may absorb it for {@link #CLAIM_TICKS}, then anyone; it disappears after {@link #LIFETIME_TICKS}.
- * Absorption is driven by {@link CrystalService}. Drawn entirely by the client effect system (no model renderer).
+ * claimant may shatter it for {@link #CLAIM_TICKS}, then any eligible blade. Untouched stones expire after
+ * {@link #LIFETIME_TICKS}. The client draws the procedural stone while the server owns contact and rewards.
  * <p>
- * Synced for the visuals: rarity, colour, claimant, open/expiry times, who is absorbing and since when.
+ * The server syncs rarity, colour, claimant, age, fracture time and the recipient of the released energy.
  */
-public class MagicCrystalEntity extends Entity {
+public class MagicCrystalEntity extends Entity implements GeoEntity {
     public static final int LIFETIME_TICKS = 1200;
     public static final int CLAIM_TICKS = 200;
     /** Height of the crystal's visual centre above the entity position. */
@@ -40,7 +46,11 @@ public class MagicCrystalEntity extends Entity {
     /** Server only: the crystal_sources entry, the mob type it came from and the potency at the kill. */
     private @Nullable ResourceLocation sourceId;
     private @Nullable ResourceLocation mobType;
+    private @Nullable UUID breaker;
+    private long shatteredAt;
     private float potency = 1f;
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("idle");
+    private final AnimatableInstanceCache animations = GeckoLibUtil.createInstanceCache(this);
 
     public MagicCrystalEntity(EntityType<? extends MagicCrystalEntity> type, Level level) {
         super(type, level);
@@ -110,19 +120,29 @@ public class MagicCrystalEntity extends Entity {
 
     /** 0..1 through the absorption (0 when nobody is absorbing). */
     public float absorbProgress(float partial) {
-        if (absorber() < 0) return 0f;
+        if (absorbStart() == 0) return 0f;
         float t = level().getGameTime() - absorbStart() + partial;
         return Math.max(0f, Math.min(1f, t / CrystalService.ABSORB_TICKS));
     }
 
-    void startAbsorb(ServerPlayer player) {
+    boolean shattered() {
+        return breaker != null;
+    }
+
+    @Nullable UUID breaker() {
+        return breaker;
+    }
+
+    void startFracture(ServerPlayer player) {
+        breaker = player.getUUID();
+        shatteredAt = level().getGameTime();
         entityData.set(ABSORBER, player.getId());
-        entityData.set(ABSORB_START, level().getGameTime());
+        entityData.set(ABSORB_START, shatteredAt);
         setDeltaMovement(Vec3.ZERO);
     }
 
-    void cancelAbsorb() {
-        entityData.set(ABSORBER, -1);
+    void trackRecipient(@Nullable ServerPlayer player) {
+        entityData.set(ABSORBER, player == null ? -1 : player.getId());
     }
 
     public @Nullable ResourceLocation sourceId() {
@@ -145,16 +165,22 @@ public class MagicCrystalEntity extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide) return;
+        if (shattered()) {
+            CrystalService.tickFracture(this);
+            return;
+        }
         if (age() >= LIFETIME_TICKS) {
             discard();
             return;
         }
-        if (absorber() >= 0) {
-            CrystalService.tickAbsorb(this);
-            return;
+        if (isNoGravity() && getDeltaMovement().lengthSqr() < 1e-8) return;
+        if (onGround() && getDeltaMovement().lengthSqr() < 1e-8) {
+            if ((tickCount + getId()) % 12 != 0 || level().getBlockCollisions(this,
+                    getBoundingBox().move(0, -0.07, 0)).iterator().hasNext()) return;
+            setOnGround(false);
         }
         Vec3 v = getDeltaMovement();
-        if (!onGround()) v = v.add(0, -0.02, 0);
+        if (!onGround() && !isNoGravity()) v = v.add(0, -0.02, 0);
         move(MoverType.SELF, v);
         setDeltaMovement(onGround() ? Vec3.ZERO : v.scale(0.92));
     }
@@ -167,6 +193,29 @@ public class MagicCrystalEntity extends Entity {
     @Override
     public boolean isPickable() {
         return false;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean canCollideWith(Entity other) {
+        return false;
+    }
+
+    @Override
+    public void push(Entity other) {}
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "core", 0, state -> state.setAndContinue(IDLE)));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return animations;
     }
 
     @Override
@@ -189,6 +238,11 @@ public class MagicCrystalEntity extends Entity {
         entityData.set(CLAIMANT, tag.hasUUID("claimant") ? Optional.of(tag.getUUID("claimant")) : Optional.empty());
         // Saved as age so unloading the chunk does not use up the lifetime.
         entityData.set(BORN, level().getGameTime() - tag.getLong("age"));
+        if (tag.hasUUID("breaker")) {
+            breaker = tag.getUUID("breaker");
+            shatteredAt = tag.getLong("shattered_at");
+            entityData.set(ABSORB_START, shatteredAt);
+        }
     }
 
     @Override
@@ -200,5 +254,9 @@ public class MagicCrystalEntity extends Entity {
         tag.putInt("color", color());
         claimant().ifPresent(id -> tag.putUUID("claimant", id));
         tag.putLong("age", Math.max(0, age()));
+        if (breaker != null) {
+            tag.putUUID("breaker", breaker);
+            tag.putLong("shattered_at", shatteredAt);
+        }
     }
 }

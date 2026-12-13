@@ -1,7 +1,8 @@
 package com.intelligentevolution.crystal;
 
 import com.intelligentevolution.network.NotifyPayload;
-import com.intelligentevolution.registry.IEAttachments;
+import com.intelligentevolution.network.HitConfirmedPayload;
+import com.intelligentevolution.combat.SwordCombat;
 import com.intelligentevolution.registry.IEEntities;
 import com.intelligentevolution.skill.AbilityService;
 import com.intelligentevolution.evolution.IEEvolution;
@@ -32,28 +33,15 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.WeakHashMap;
 
 /**
- * Server side of magic crystals: drops on kills by a sword, absorption (start/stop from the client, checked every
- * tick), rewards, the duplicate guard and the Poison Resistance passive.
+ * Server side of crystal drops, blade contact, progression and the persistent duplicate guard.
  */
 public final class CrystalService {
-    /** Absorption time: 1.5 s. */
-    public static final int ABSORB_TICKS = 30;
-    /** Sword centre to crystal centre, to start and to keep absorbing. */
-    public static final double START_RANGE = 3.5, KEEP_RANGE = 5.0;
-
-    public enum Result {
-        OK, NOT_SWORD, GONE, CLAIMED, TOO_FAR, TAKEN;
-
-        public String key() {
-            return "crystal.intelligent_evolution.fail." + name().toLowerCase(java.util.Locale.ROOT);
-        }
-    }
-
-    /** Which crystal each player is absorbing (one at a time). */
-    private static final WeakHashMap<ServerPlayer, MagicCrystalEntity> ABSORBING = new WeakHashMap<>();
+    /** Contact, shell break, and energy travel run on one 1.2 second timeline. */
+    public static final int ABSORB_TICKS = 24;
+    public static final int COMMON_BREAK_TICK = 5, RARE_BREAK_TICK = 7;
+    private static final java.util.Map<ServerLevel, Long> LAST_DROP_SOUND = new java.util.WeakHashMap<>();
     /** Crystals absorbed since launch (capture checks). */
     public static int absorbed;
 
@@ -89,7 +77,11 @@ public final class CrystalService {
     private static void onDeath(LivingDeathEvent event) {
         LivingEntity mob = event.getEntity();
         if (mob.level().isClientSide || mob instanceof Player) return;
-        if (event.getSource().getEntity() instanceof ServerPlayer killer && SwordFormService.isSword(killer)) drop(killer, mob);
+        if (event.getSource().getEntity() instanceof ServerPlayer killer) {
+            ServerPlayer sword = SwordFormService.isSword(killer) ? killer
+                    : com.intelligentevolution.resonance.ResonanceService.heldSword(killer);
+            if (sword != null) drop(sword, mob);
+        }
     }
 
     /** Drops the crystal {@code mob} gives {@code killer}, if any (farm guard applied). */
@@ -113,63 +105,57 @@ public final class CrystalService {
         crystal.setup(sourceId, mobType, source, potency, claimant);
         crystal.setDeltaMovement(level.random.nextGaussian() * 0.03, 0.18, level.random.nextGaussian() * 0.03);
         level.addFreshEntity(crystal);
-        level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_CLUSTER_PLACE, SoundSource.NEUTRAL, 0.8f, 1.3f);
+        long now = level.getGameTime();
+        if (now - LAST_DROP_SOUND.getOrDefault(level, now - 6) >= 6) {
+            LAST_DROP_SOUND.put(level, now);
+            level.playSound(null, pos.x, pos.y, pos.z, SoundEvents.AMETHYST_CLUSTER_PLACE, SoundSource.NEUTRAL, 0.8f, 1.3f);
+        }
         return crystal;
     }
 
     // ------------------------------------------------------------------------------------------ absorption
 
-    /** Client asked to start ({@code start}) or stop absorbing the crystal with entity id {@code id}. */
-    public static void request(ServerPlayer player, int id, boolean start) {
-        if (!start) {
-            MagicCrystalEntity current = ABSORBING.get(player);
-            if (current != null && current.getId() == id) cancel(current, null);
-            return;
+    /** Only an active server-owned blade sweep can shatter a stone. The owner receives the progression. */
+    public static boolean strike(ServerPlayer actor, ServerPlayer owner, SwordCombat.BladeSweep sweep) {
+        if (!actor.isAlive() || !owner.isAlive() || !SwordFormService.isSword(owner) || actor.level() != owner.level()) return false;
+        boolean hit = false;
+        for (MagicCrystalEntity crystal : actor.serverLevel().getEntitiesOfClass(MagicCrystalEntity.class, sweep.bounds(),
+                c -> !c.shattered() && c.mayAbsorb(owner.getUUID()))) {
+            if (!sweep.touchesEdge(crystal.getBoundingBox(), SwordFormService.form(owner).stage())
+                    || !actor.hasLineOfSight(crystal)) continue;
+            crystal.startFracture(owner);
+            hit = true;
+            Vec3 centre = crystal.centre();
+            actor.serverLevel().playSound(null, centre.x, centre.y, centre.z, SoundEvents.AMETHYST_BLOCK_BREAK,
+                    SoundSource.PLAYERS, 0.85f, crystal.rarity() == CrystalRarity.RARE ? 0.75f : 1.24f);
+            VfxEvents.broadcast(actor.serverLevel(), VfxIds.CRYSTAL_CONTACT, centre, actor.getLookAngle(), crystal.rarity().size,
+                    crystal.color(), owner, crystal.rarity().ordinal(), crystal.getId(), 0f);
         }
-        Result r = start(player, player.serverLevel().getEntity(id) instanceof MagicCrystalEntity c ? c : null);
-        if (r != Result.OK) player.displayClientMessage(Component.translatable(r.key()), true);
+        return hit;
     }
 
-    public static Result start(ServerPlayer player, @Nullable MagicCrystalEntity crystal) {
-        if (!SwordFormService.isSword(player) || !player.isAlive()) return Result.NOT_SWORD;
-        if (crystal == null || crystal.isRemoved() || crystal.level() != player.level()) return Result.GONE;
-        if (crystal.absorber() >= 0 && crystal.absorber() != player.getId()) return Result.TAKEN;
-        if (!crystal.mayAbsorb(player.getUUID())) return Result.CLAIMED;
-        if (AbilityService.swordCentre(player).distanceTo(crystal.centre()) > START_RANGE) return Result.TOO_FAR;
-        MagicCrystalEntity previous = ABSORBING.get(player);
-        if (previous == crystal && crystal.absorber() == player.getId()) return Result.OK;
-        if (previous != null && previous != crystal) cancel(previous, null);
-        ABSORBING.put(player, crystal);
-        crystal.startAbsorb(player);
-        crystal.level().playSound(null, crystal.getX(), crystal.getY(), crystal.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE,
-                SoundSource.PLAYERS, 1f, 1.2f);
-        return Result.OK;
-    }
-
-    private static void cancel(MagicCrystalEntity crystal, @Nullable String reasonKey) {
-        if (crystal.level().getEntity(crystal.absorber()) instanceof ServerPlayer p) {
-            ABSORBING.remove(p, crystal);
-            if (reasonKey != null) p.displayClientMessage(Component.translatable(reasonKey), true);
-        }
-        crystal.cancelAbsorb();
-    }
-
-    /** Called from the crystal's server tick while someone absorbs it. */
-    static void tickAbsorb(MagicCrystalEntity crystal) {
-        if (!(crystal.level().getEntity(crystal.absorber()) instanceof ServerPlayer player) || !player.isAlive()
-                || !SwordFormService.isSword(player) || ABSORBING.get(player) != crystal) {
-            cancel(crystal, null);
+    /** The physical stone is already broken. Keep pending credit through logout and chunk reload. */
+    static void tickFracture(MagicCrystalEntity crystal) {
+        ServerLevel level = (ServerLevel) crystal.level();
+        ServerPlayer owner = level.getServer().getPlayerList().getPlayer(crystal.breaker());
+        if (owner == null && level.getEntity(crystal.absorber()) instanceof ServerPlayer player
+                && player.getUUID().equals(crystal.breaker())) owner = player;
+        if (owner == null || !owner.isAlive() || !SwordFormService.isSword(owner)) {
+            crystal.trackRecipient(null);
             return;
         }
-        if (AbilityService.swordCentre(player).distanceTo(crystal.centre()) > KEEP_RANGE) {
-            cancel(crystal, Result.TOO_FAR.key().replace("too_far", "interrupted"));
-            return;
+        crystal.trackRecipient(owner.level() == level ? owner : null);
+        long age = level.getGameTime() - crystal.absorbStart();
+        if (crystal.rarity() == CrystalRarity.RARE && age == RARE_BREAK_TICK && owner.level() == level) {
+            Vec3 centre = crystal.centre();
+            SwordCombat.confirmCue(owner, crystal, centre, owner.getLookAngle(), HitConfirmedPayload.CRYSTAL);
+            level.playSound(null, centre.x, centre.y, centre.z, SoundEvents.AMETHYST_CLUSTER_BREAK,
+                    SoundSource.PLAYERS, 0.8f, 0.82f);
         }
-        if (crystal.level().getGameTime() - crystal.absorbStart() >= ABSORB_TICKS) complete(crystal, player);
+        if (age >= ABSORB_TICKS) complete(crystal, owner);
     }
 
     private static void complete(MagicCrystalEntity crystal, ServerPlayer player) {
-        ABSORBING.remove(player);
         ServerLevel level = player.serverLevel();
         if (!CrystalLedger.get(level.getServer()).consume(crystal.getUUID(), level.getGameTime())) {
             crystal.discard(); // already absorbed somewhere: never twice
@@ -223,17 +209,6 @@ public final class CrystalService {
 
     private static Component skillName(@Nullable ResourceLocation id) {
         return id == null ? Component.literal("?") : Component.translatable("skill." + id.getNamespace() + "." + id.getPath());
-    }
-
-    /** Stops this player's absorption, if any (teleport, dimension change, logout). */
-    public static void interrupt(ServerPlayer player) {
-        MagicCrystalEntity current = ABSORBING.get(player);
-        if (current != null && !current.isRemoved()) cancel(current, Result.TOO_FAR.key().replace("too_far", "interrupted"));
-        ABSORBING.remove(player);
-    }
-
-    public static @Nullable MagicCrystalEntity absorbing(ServerPlayer player) {
-        return ABSORBING.get(player);
     }
 
     // ------------------------------------------------------------------------------------------ passives

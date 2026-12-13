@@ -1,0 +1,16 @@
+{
+  "pattern": 4,
+  "fade_in_ms": 6,
+  "hold_ms": 40,
+  "fade_out_ms": 120,
+  "intensity": 0.85,
+  "reduced_strength": 0.67,
+  "ink": 1120557,
+  "light": 15003647,
+  "accent": 9689343,
+  "subjects": "target",
+  "direction": "hit",
+  "distortion": 0.92,
+  "fragmentation": 0.45,
+  "minimum_tier": 2
+}

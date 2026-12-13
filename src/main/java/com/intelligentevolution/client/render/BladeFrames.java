@@ -18,11 +18,15 @@ import java.util.Map;
  * {@link BladePose}: blade toward local -Z, flat faces ±Y, +X to the right.
  */
 public final class BladeFrames {
-    public record Frame(Vec3 centre, Quaternionf rotation) {
+    public record Frame(Vec3 centre, Quaternionf rotation, float widthScale, float lengthScale) {
+        public Frame(Vec3 centre, Quaternionf rotation) {
+            this(centre, rotation, BladePose.MODEL_SCALE, BladePose.MODEL_SCALE);
+        }
+
         /** World position of a model point (pixels, model space: {@code modelZ} along the blade, {@code modelX} across). */
         public Vec3 point(float modelX, float modelZ) {
-            float s = BladePose.MODEL_SCALE / 16f;
-            Vector3f v = rotation.transform(new Vector3f(modelX * s, 0, (modelZ - BladePose.CENTRE_Z) * s));
+            Vector3f v = rotation.transform(new Vector3f(modelX * widthScale / 16f, 0,
+                    (modelZ - BladePose.CENTRE_Z) * lengthScale / 16f));
             return centre.add(v.x, v.y, v.z);
         }
     }
@@ -34,13 +38,22 @@ public final class BladeFrames {
     private static final long STALE_MS = 150;
 
     static void put(Player player, Vec3 centre, Quaternionf rotation) {
-        FRAMES.put(player.getId(), new Stamped(new Frame(centre, new Quaternionf(rotation)), Util.getMillis()));
+        put(player, new Frame(centre, new Quaternionf(rotation)));
+    }
+
+    static void put(Player player, Frame frame) {
+        FRAMES.put(player.getId(), new Stamped(frame, Util.getMillis()));
+    }
+
+    public static @org.jetbrains.annotations.Nullable Frame recentlyDrawn(Player player) {
+        Stamped s = FRAMES.get(player.getId());
+        return s != null && Util.getMillis() - s.millis() < STALE_MS ? s.frame() : null;
     }
 
     /** This frame's blade for {@code player}, or the plain hover pose if the sword was not drawn recently. */
     public static Frame get(Player player, float partial) {
-        Stamped s = FRAMES.get(player.getId());
-        if (s != null && Util.getMillis() - s.millis() < STALE_MS) return s.frame();
+        Frame frame = recentlyDrawn(player);
+        if (frame != null) return frame;
         Quaternionf hover = new Quaternionf()
                 .rotateY((180f - player.getViewYRot(partial)) * net.minecraft.util.Mth.DEG_TO_RAD)
                 .rotateX(-70f * net.minecraft.util.Mth.DEG_TO_RAD);

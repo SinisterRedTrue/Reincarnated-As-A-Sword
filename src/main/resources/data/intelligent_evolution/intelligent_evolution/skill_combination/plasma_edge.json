@@ -1,0 +1,17 @@
+{
+  "skills": [
+    "intelligent_evolution:flame_blade",
+    "intelligent_evolution:thunder_acceleration"
+  ],
+  "behavior": "plasma",
+  "window": 13,
+  "cooldown": 160,
+  "mana": 33,
+  "telekinesis": 9,
+  "damage": 7.5,
+  "duration": 78,
+  "speed": 1.2,
+  "range": 2,
+  "pierce": 1,
+  "color": 16767738
+}

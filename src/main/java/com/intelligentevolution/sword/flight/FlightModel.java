@@ -1,5 +1,7 @@
 package com.intelligentevolution.sword.flight;
 
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -15,6 +17,20 @@ public final class FlightModel {
     public static final double BOOST_ACCEL = 0.09;
     /** Speed lost per tick with no input (glide to a stop). */
     public static final double DECEL = 0.035;
+    public static final double EMERGENCY_STEERING = 0.14;
+    public static final double EMERGENCY_DESCENT = -0.17;
+    private static final double SUPPORT_REACH = 0.24;
+
+    public static boolean hasSupport(Player player) {
+        AABB box = player.getBoundingBox();
+        AABB feet = new AABB(box.minX + 0.025, box.minY - SUPPORT_REACH, box.minZ + 0.025,
+                box.maxX - 0.025, box.minY + 0.005, box.maxZ - 0.025);
+        return player.level().getBlockCollisions(player, feet).iterator().hasNext();
+    }
+
+    public static Vec3 emergencyDescent(Vec3 velocity, Vec3 wish) {
+        return velocity.lerp(new Vec3(wish.x * EMERGENCY_STEERING, EMERGENCY_DESCENT, wish.z * EMERGENCY_STEERING), 0.3);
+    }
 
     /**
      * @param velocity current velocity

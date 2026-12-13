@@ -1,6 +1,7 @@
 package com.intelligentevolution.combat;
 
 import com.intelligentevolution.skill.AbilityService;
+import com.intelligentevolution.crystal.CrystalService;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageType;
 import com.intelligentevolution.vfx.VfxEvents;
@@ -55,6 +56,32 @@ public final class SwordCombat {
     /** Max blade travel between sweep samples (blocks); below the blade's half width so samples overlap. */
     private static final double SAMPLE_SPACING = 0.18;
 
+    public record BladeSweep(List<OrientedBox> boxes, AABB bounds, int edge) {
+        public BladeSweep(List<OrientedBox> boxes, AABB bounds) {
+            this(boxes, bounds, 2);
+        }
+
+        public boolean touches(AABB target) {
+            return boxes.stream().anyMatch(box -> box.intersects(target));
+        }
+
+        /** The edge ribbon, or the end of the blade on a thrust. Keep body hit forgiveness out of crystal contact. */
+        public boolean touchesEdge(AABB target, int stage) {
+            double width = BladePose.edgeWidth(stage) * BladePose.MODEL_SCALE / 16f;
+            for (OrientedBox box : boxes) {
+                if (edge == 0) {
+                    Vec3 tip = box.centre().subtract(box.axisZ().scale(Math.max(0, box.halfZ() - 0.1)));
+                    if (new OrientedBox(tip, box.axisX(), box.axisY(), box.axisZ(), 0.065, 0.055, 0.16).intersects(target)) return true;
+                } else {
+                    Vec3 centre = box.centre().add(box.axisX().scale(edge == 2 ? 0 : width * edge));
+                    if (new OrientedBox(centre, box.axisX(), box.axisY(), box.axisZ(), edge == 2 ? width + 0.03 : 0.06,
+                            0.045, Math.max(0.06, box.halfZ() - 0.04)).intersects(target)) return true;
+                }
+            }
+            return false;
+        }
+    }
+
     /** Runtime per-player state (attachment {@link IEAttachments#COMBAT}). */
     public static final class State {
         final AttackStateMachine machine = new AttackStateMachine();
@@ -87,7 +114,8 @@ public final class SwordCombat {
 
     /** Attack input from the client. */
     public static void onInput(ServerPlayer player, AttackKind kind, float yaw, float pitch) {
-        if (!SwordFormService.isSword(player) || !player.isAlive() || player.isSpectator()) return;
+        if (!SwordFormService.isSword(player) || !player.isAlive() || player.isSpectator() || player.isPassenger()
+                || com.intelligentevolution.resonance.ResonanceService.locked(player)) return;
         if (!Float.isFinite(yaw) || !Float.isFinite(pitch)) return;
         state(player).machine.queue(kind, Mth.wrapDegrees(yaw), Mth.clamp(pitch, -90f, 90f));
     }
@@ -99,6 +127,10 @@ public final class SwordCombat {
         }
         State s = state(player);
         AttackStateMachine m = s.machine;
+        if (com.intelligentevolution.resonance.ResonanceService.locked(player)) {
+            cancelAttack(player);
+            return;
+        }
         if (!SwordFormService.isSword(player) || !player.isAlive() || player.isSpectator()) {
             if (m.active()) broadcast(player, null, 0, 0);
             m.cancel();
@@ -126,10 +158,15 @@ public final class SwordCombat {
                     SoundSource.PLAYERS, 0.8f, 1.1f + player.getRandom().nextFloat() * 0.2f);
         }
         if (s.preview) return;
-        if (def.inHitWindow(t)) {
-            for (LivingEntity target : sweep(player, def, t - 1, t, prevPos, player.position(), m.yaw(), m.pitch(), s.hitThisSwing)) {
-                s.hitThisSwing.add(target.getId());
-                if (hit(player, target, def, m.yaw(), m.pitch())) s.hitsLanded++;
+        if (def.inHitWindow(t) && !player.isPassenger()) {
+            if (com.intelligentevolution.resonance.BladeClash.tryContact(player)) return;
+            BladeSweep blade = sweepBlade(def, t - 1, t, prevPos, player.position(), m.yaw(), m.pitch());
+            CrystalService.strike(player, player, blade);
+            if (def.damage() > 0) {
+                for (LivingEntity target : sweepTargets(player, blade, s.hitThisSwing)) {
+                    s.hitThisSwing.add(target.getId());
+                    if (hit(player, target, def, m.yaw(), m.pitch())) s.hitsLanded++;
+                }
             }
         }
         AbilityService.onAttackTick(player, m.currentId(), def, t, m.yaw(), m.pitch());
@@ -155,8 +192,12 @@ public final class SwordCombat {
      * until {@link #stopPreview}. Returns false for an unknown attack id.
      */
     public static boolean startPreview(ServerPlayer player, ResourceLocation attackId, boolean loop) {
+        return startPreview(player, attackId, loop, player.getYRot(), player.getXRot());
+    }
+
+    public static boolean startPreview(ServerPlayer player, ResourceLocation attackId, boolean loop, float yaw, float pitch) {
         if (!SwordFormService.isSword(player)) return false;
-        if (!startAbilityMotion(player, attackId, player.getYRot(), player.getXRot())) return false;
+        if (!startAbilityMotion(player, attackId, yaw, pitch)) return false;
         State s = state(player);
         s.preview = true;
         s.loopId = loop ? attackId : null;
@@ -183,7 +224,17 @@ public final class SwordCombat {
     /** True if no attack runs or the running one has reached its cancel point (abilities may interrupt it). */
     public static boolean canAct(ServerPlayer player) {
         AttackStateMachine m = state(player).machine;
-        return !m.active() || m.tickInAttack() >= m.current().cancelAfter();
+        if (!m.active()) return true;
+        int base = m.current().cancelAfter();
+        int recovery = com.intelligentevolution.resonance.ResonanceService.recovery(player, base);
+        return m.tickInAttack() >= (recovery == base ? base : Math.max(m.current().phases().hitEnd(), recovery));
+    }
+
+    public static void cancelAttack(ServerPlayer player) {
+        State s = state(player);
+        if (s.machine.active()) broadcast(player, null, 0, 0);
+        s.machine.cancel();
+        s.lastPos = null;
     }
 
     /** True while a dash attack is moving the player (resources skip the boost drain, the guard allows the speed). */
@@ -235,10 +286,16 @@ public final class SwordCombat {
      */
     public static List<LivingEntity> sweep(Player attacker, AttackDefinition def, float t0, float t1, Vec3 pos0, Vec3 pos1,
                                            float yaw, float pitch, Set<Integer> exclude) {
+        return sweepTargets(attacker, sweepBlade(def, t0, t1, pos0, pos1, yaw, pitch), exclude);
+    }
+
+    public static BladeSweep sweepBlade(AttackDefinition def, float t0, float t1, Vec3 pos0, Vec3 pos1,
+                                        float yaw, float pitch) {
         OrientedBox a = BladePose.of(def, t0, yaw, pitch).hitbox(pos0);
         OrientedBox b = BladePose.of(def, t1, yaw, pitch).hitbox(pos1);
-        double travel = Math.max(a.centre().distanceTo(b.centre()),
-                tip(a).distanceTo(tip(b)));
+        OrientedBox middle = BladePose.of(def, (t0 + t1) * 0.5f, yaw, pitch).hitbox(pos0.lerp(pos1, 0.5));
+        double travel = Math.max(a.centre().distanceTo(middle.centre()) + middle.centre().distanceTo(b.centre()),
+                tip(a).distanceTo(tip(middle)) + tip(middle).distanceTo(tip(b)));
         int samples = Mth.clamp((int) Math.ceil(travel / SAMPLE_SPACING), 1, 24);
         List<OrientedBox> boxes = new ArrayList<>(samples + 1);
         AABB broad = a.bounds().minmax(b.bounds());
@@ -248,16 +305,15 @@ public final class SwordCombat {
             boxes.add(box);
             broad = broad.minmax(box.bounds());
         }
+        float edge = BladePose.leadingEdge(def);
+        return new BladeSweep(boxes, broad, edge > 0 ? 1 : edge < 0 ? -1 : 0);
+    }
+
+    private static List<LivingEntity> sweepTargets(Player attacker, BladeSweep sweep, Set<Integer> exclude) {
         List<LivingEntity> out = new ArrayList<>();
-        for (Entity e : attacker.level().getEntities(attacker, broad.inflate(0.5), SwordCombat::targetable)) {
+        for (Entity e : attacker.level().getEntities(attacker, sweep.bounds().inflate(0.5), SwordCombat::targetable)) {
             if (exclude.contains(e.getId()) || attacker.isAlliedTo(e)) continue;
-            AABB bb = e.getBoundingBox();
-            for (OrientedBox box : boxes) {
-                if (box.intersects(bb)) {
-                    out.add((LivingEntity) e);
-                    break;
-                }
-            }
+            if (sweep.touches(e.getBoundingBox())) out.add((LivingEntity) e);
         }
         return out;
     }
@@ -284,11 +340,33 @@ public final class SwordCombat {
         float damage = def.damage() * stats.attackPower() / SwordStats.DEFAULT.attackPower();
         boolean flame = AbilityService.flameActive(attacker);
         if (flame) damage += AbilityService.flameBonus(attacker);
+        float plasma = com.intelligentevolution.skill.ComboService.plasmaDamage(attacker);
+        damage += plasma;
+        AttackStateMachine motion = state(attacker).machine();
+        ResourceLocation id = motion.currentId();
+        boolean accelerated = IEAttacks.SPIN.equals(id) || IEAttacks.LUNGE.equals(id)
+                || com.intelligentevolution.resonance.ResonanceService.launched(attacker);
+        int flags = accelerated ? HitConfirmedPayload.TELEKINETIC
+                : def.cutPlane().isPresent() ? HitConfirmedPayload.SEVERANCE : 0;
+        if (flame) flags |= HitConfirmedPayload.FLAME;
+        if (plasma > 0f) flags |= HitConfirmedPayload.PLASMA;
+        if (com.intelligentevolution.skill.ComboService.SEVERANCE_MOTION.equals(id)) flags |= HitConfirmedPayload.THUNDER;
+        if (com.intelligentevolution.skill.ComboService.TEMPEST_MOTION.equals(id)) flags |= HitConfirmedPayload.COMBINED;
+        if (def.cutPlane().orElse(0f) >= 70f) flags |= HitConfirmedPayload.VERTICAL;
+        Vec3 across = null;
+        if (def.cutPlane().isPresent()) {
+            float t = motion.tickInAttack();
+            Vec3 from = BladePose.of(def, t - 0.5f, yaw, pitch).point(Vec3.ZERO, BladePose.TIP_Z);
+            Vec3 to = BladePose.of(def, t + 0.5f, yaw, pitch).point(Vec3.ZERO, BladePose.TIP_Z);
+            across = to.subtract(from).normalize();
+        }
         HitSpec spec = new HitSpec(damage, IEDamageTypes.SWORD_SLASH, def.knockback(), def.lift(), def.poiseDamage(),
-                def.impactTier(), 0, flame, flame ? AbilityService.FIRE_COLOR : -1);
-        int tier = applyHit(attacker, target, spec, Vec3.directionFromRotation(pitch, yaw));
+                plasma > 0f ? TIER_HEAVY : def.impactTier(), flags, flame, plasma > 0f ? 0xFFD8F6 : flame ? AbilityService.FIRE_COLOR : -1);
+        int tier = applyHit(attacker, target, spec, Vec3.directionFromRotation(pitch, yaw), across);
         if (tier < 0) return false;
         if (flame) AbilityService.onFlameStrike(attacker, target);
+        if (plasma > 0f) com.intelligentevolution.skill.ComboService.onBladeHit(attacker, attacker, target,
+                across == null ? Vec3.directionFromRotation(pitch, yaw) : across);
         return true;
     }
 
@@ -298,6 +376,11 @@ public final class SwordCombat {
      * no damage was dealt.
      */
     public static int applyHit(ServerPlayer attacker, LivingEntity target, HitSpec spec, Vec3 fallbackDir) {
+        return applyHit(attacker, target, spec, fallbackDir, null);
+    }
+
+    private static int applyHit(ServerPlayer attacker, LivingEntity target, HitSpec spec, Vec3 fallbackDir, @Nullable Vec3 impactDir) {
+        if (com.intelligentevolution.resonance.ResonanceService.bonded(attacker, target)) return -1;
         if (target instanceof Player victim && !attacker.canHarmPlayer(victim)) return -1;
         // Sword hits bypass vanilla's 10-tick invulnerability: each swing hits each target once anyway, and two
         // players hitting the same mob in the same tick must both land.
@@ -320,8 +403,9 @@ public final class SwordCombat {
         Vec3 sparkAt = target.getBoundingBox().getCenter().subtract(flat.scale(target.getBbWidth() * 0.5));
         int flags = spec.flags() | (staggered ? HitConfirmedPayload.STAGGER : 0) | (killed ? HitConfirmedPayload.KILL : 0);
         if (spec.critOnMajor() && tier >= TIER_MAJOR) flags |= HitConfirmedPayload.CRIT;
-        broadcastHit(level, new HitConfirmedPayload(attacker.getId(), target.getId(), tier, sparkAt, flat, flags), attacker, target);
-        VfxEvents.broadcast(level, VfxIds.IMPACT_SPARK, sparkAt, flat, 0.8f + 0.2f * tier, spec.sparkColor(), attacker);
+        Vec3 feedback = impactDir != null && impactDir.lengthSqr() > 0.001 ? impactDir : flat;
+        broadcastHit(level, new HitConfirmedPayload(attacker.getId(), target.getId(), tier, sparkAt, feedback, flags), attacker, target);
+        VfxEvents.broadcast(level, VfxIds.IMPACT_SPARK, sparkAt, feedback, 0.8f + 0.2f * tier, spec.sparkColor(), attacker);
         attacker.getData(IEAttachments.COMBAT).hitsByAny++;
 
         if (target instanceof TrainingDummyEntity dummy) {
@@ -351,7 +435,12 @@ public final class SwordCombat {
     }
 
     /** Sends the hit to players near it (and always to the two involved), so feedback appears only on real hits. */
-    private static void broadcastHit(ServerLevel level, HitConfirmedPayload payload, ServerPlayer attacker, LivingEntity target) {
+    public static void confirmCue(ServerPlayer actor, Entity target, Vec3 pos, Vec3 direction, int flag) {
+        broadcastHit(actor.serverLevel(), new HitConfirmedPayload(actor.getId(), target.getId(), TIER_HEAVY, pos, direction,
+                flag), actor, target);
+    }
+
+    private static void broadcastHit(ServerLevel level, HitConfirmedPayload payload, ServerPlayer attacker, Entity target) {
         com.intelligentevolution.network.IENet.sendNear(level, payload.pos(),
                 Math.min(HIT_EVENT_RANGE, com.intelligentevolution.network.IENet.viewRange(level)), payload,
                 attacker, target instanceof ServerPlayer victim ? victim : null);

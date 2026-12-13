@@ -7,6 +7,7 @@ import com.intelligentevolution.registry.IEAttachments;
 import com.intelligentevolution.sword.SwordData;
 import com.intelligentevolution.sword.SwordFormService;
 import com.intelligentevolution.sword.flight.FlightGuard;
+import com.intelligentevolution.sword.flight.FlightModel;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -25,28 +26,44 @@ public final class SwordResources {
         long manaPausedUntil;
         boolean boosting;
         boolean infinite;
+        boolean exhausted;
+        boolean sentExhausted;
+        boolean sentUnlimited;
     }
 
     /** One server tick. Runs after {@link FlightGuard#check}, which measures the speed used here. */
     public static void tick(ServerPlayer player) {
-        if (!SwordFormService.isSword(player)) return;
-        SwordData data = SwordFormService.data(player);
         State state = player.getData(IEAttachments.SWORD_RESOURCES);
+        if (!SwordFormService.isSword(player)) {
+            state.exhausted = false;
+            return;
+        }
+        SwordData data = SwordFormService.data(player);
         FlightGuard.State guard = player.getData(IEAttachments.FLIGHT_GUARD);
 
         double speed = guard.smoothedSpeed();
-        // Anything clearly faster than cruise is boosting and pays for it. (Start/stop rules live on the client.)
-        // A dash attack already paid for its movement up front.
-        state.boosting = speed > IEConfig.CRUISE_SPEED.get() * ResourceRules.BOOST_DETECT_FACTOR && !SwordCombat.isDashing(player);
-        float before = data.telekinesis();
-        ResourceRules.tick(data, speed, state.boosting, player.level().getGameTime() < state.manaPausedUntil);
-        if (state.infinite) data.refill(); // dev: /ie resource infinite true
-        if (before > 0f && data.telekinesis() <= 0f) {
-            guard.startBoostGrace(); // the client learns about the empty tank one round trip later
+        double cruise = IEConfig.CRUISE_SPEED.get() * com.intelligentevolution.resonance.ResonanceService.movement(player);
+        boolean dashing = SwordCombat.isDashing(player);
+        boolean held = player.getVehicle() instanceof ServerPlayer carrier
+                && com.intelligentevolution.resonance.ResonanceService.heldSword(carrier) == player;
+        boolean resting = held || speed < ResourceRules.HOVER_SPEED && FlightModel.hasSupport(player);
+        boolean bypass = bypassFlightLimit(player);
+        state.boosting = !state.exhausted && !dashing && speed > cruise * ResourceRules.BOOST_DETECT_FACTOR;
+        float regen = (float) com.intelligentevolution.resonance.ResonanceService.regen(player);
+        float rate = resting ? data.stats().telekinesisRegenPerSecond() * regen : 0f;
+        if (!resting && !dashing && !bypass) rate = -ResourceRules.drain(speed, guard.smoothedClimb(), state.boosting);
+        ResourceRules.tick(data, rate, player.level().getGameTime() < state.manaPausedUntil, regen);
+        if (state.infinite) data.refill();
+        if (bypass || resting && data.telekinesis() >= Math.min(ResourceRules.BOOST_MIN_TO_START, data.stats().maxTelekinesis())) {
+            state.exhausted = false;
+        } else if (data.telekinesis() <= 0f && !state.exhausted) {
+            state.exhausted = true;
+            guard.startBoostGrace();
         }
 
         state.ticksSinceSend++;
-        boolean changed = data.mana() != state.sentMana || data.telekinesis() != state.sentTelekinesis;
+        boolean changed = data.mana() != state.sentMana || data.telekinesis() != state.sentTelekinesis
+                || state.exhausted != state.sentExhausted || bypass != state.sentUnlimited;
         if (changed && state.ticksSinceSend >= SEND_INTERVAL) send(player, data, state);
     }
 
@@ -64,17 +81,30 @@ public final class SwordResources {
     /** Dev toggle: keep mana and telekinesis full. Runtime only (cleared on relog/respawn). */
     public static void setInfinite(ServerPlayer player, boolean on) {
         player.getData(IEAttachments.SWORD_RESOURCES).infinite = on;
+        if (on) player.getData(IEAttachments.SWORD_RESOURCES).exhausted = false;
+        sendNow(player);
     }
 
     public static boolean isBoosting(ServerPlayer player) {
         return player.getData(IEAttachments.SWORD_RESOURCES).boosting;
     }
 
+    public static boolean bypassFlightLimit(ServerPlayer player) {
+        return player.gameMode.isCreative() || player.isSpectator() || player.getData(IEAttachments.SWORD_RESOURCES).infinite;
+    }
+
+    public static boolean exhausted(ServerPlayer player) {
+        return !bypassFlightLimit(player) && player.getData(IEAttachments.SWORD_RESOURCES).exhausted;
+    }
+
     private static void send(ServerPlayer player, SwordData data, State state) {
         state.ticksSinceSend = 0;
         state.sentMana = data.mana();
         state.sentTelekinesis = data.telekinesis();
-        com.intelligentevolution.network.IENet.send(player, new SwordResourcesPayload(data.mana(), data.telekinesis()));
+        state.sentExhausted = exhausted(player);
+        state.sentUnlimited = bypassFlightLimit(player);
+        com.intelligentevolution.network.IENet.send(player,
+                new SwordResourcesPayload(data.mana(), data.telekinesis(), state.sentExhausted, state.sentUnlimited));
     }
 
     private SwordResources() {}

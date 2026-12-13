@@ -179,11 +179,17 @@ public final class MultiplayerGameTests {
         return c;
     }
 
+    private static boolean strikeCrystal(ServerPlayer player, MagicCrystalEntity crystal) {
+        var box = new com.intelligentevolution.combat.OrientedBox(crystal.centre(),
+                new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1), 0.1, 0.1, 0.3);
+        return CrystalService.strike(player, player, new SwordCombat.BladeSweep(List.of(box), box.bounds()));
+    }
+
     @GameTest(template = "arena", timeoutTicks = 80)
     public static void logoutMidAbilityAndMidAbsorption(GameTestHelper helper) {
         ServerPlayer player = sword(helper, new Vec3(1.5, 2, 1.5));
         MagicCrystalEntity c = crystal(helper, new Vec3(1.5, 2, 3.0), player);
-        helper.assertTrue(CrystalService.start(player, c) == CrystalService.Result.OK, "absorbing");
+        helper.assertTrue(strikeCrystal(player, c), "a blade confirms the fracture");
         helper.assertTrue(AbilityService.cast(player, IESkills.AIR_SLASH, 0f, 0f, true) == AbilityService.Result.OK, "air slash");
         tick(helper, player, 12); // the crescent launches on the swing's hit frame
         List<SlashProjectile> mine = AbilityService.projectiles(helper.getLevel()).stream().filter(p -> p.owner() == player).toList();
@@ -192,9 +198,8 @@ public final class MultiplayerGameTests {
         AbilityService.tickProjectiles(helper.getLevel());
         helper.assertTrue(AbilityService.projectiles(helper.getLevel()).stream().noneMatch(p -> p.owner() == player),
                 "a disconnected owner's crescent stops");
-        helper.assertTrue(c.absorber() == -1, "absorption released on logout");
         helper.runAfterDelay(CrystalService_ABSORB + 5, () -> {
-            helper.assertFalse(c.isRemoved(), "the crystal stays for later");
+            helper.assertTrue(c.absorber() == -1 && !c.isRemoved(), "the pending fracture stays for its owner");
             c.discard();
             helper.succeed();
         });
@@ -206,11 +211,11 @@ public final class MultiplayerGameTests {
     public static void deathDuringAbsorptionKeepsTheCrystal(GameTestHelper helper) {
         ServerPlayer player = sword(helper, new Vec3(1.5, 2, 1.5));
         MagicCrystalEntity c = crystal(helper, new Vec3(1.5, 2, 3.0), player);
-        helper.assertTrue(CrystalService.start(player, c) == CrystalService.Result.OK, "absorbing");
+        helper.assertTrue(strikeCrystal(player, c), "a blade confirms the fracture");
         helper.runAfterDelay(10, () -> player.hurt(player.damageSources().genericKill(), Float.MAX_VALUE));
         helper.runAfterDelay(CrystalService.ABSORB_TICKS + 5, () -> {
             helper.assertTrue(player.isDeadOrDying(), "dead");
-            helper.assertTrue(c.absorber() == -1 && !c.isRemoved(), "absorption cancelled, crystal still there");
+            helper.assertTrue(c.absorber() == -1 && !c.isRemoved(), "credit waits on the broken crystal");
             helper.assertFalse(SwordFormService.data(player).knows(IESkills.FLAME_BLADE), "nothing learned by a dead sword");
             c.discard();
             remove(helper, player);
@@ -227,7 +232,7 @@ public final class MultiplayerGameTests {
         data.setMana(42f);
         com.intelligentevolution.crystal.FarmGuard.recordKill(player, ResourceLocation.withDefaultNamespace("zombie"));
         MagicCrystalEntity c = crystal(helper, new Vec3(1.5, 2, 3.0), player);
-        CrystalService.start(player, c);
+        helper.assertTrue(strikeCrystal(player, c), "a blade confirms the fracture");
         // "Server stops": player and crystal are written out mid-absorption.
         CompoundTag saved = player.saveWithoutId(new CompoundTag());
         CompoundTag crystalTag = new CompoundTag();
@@ -247,7 +252,8 @@ public final class MultiplayerGameTests {
         helper.assertTrue(back.getAbilities().mayfly || back.mayFly(), "flight comes back on the first tick");
 
         MagicCrystalEntity reloaded = (MagicCrystalEntity) EntityType.create(crystalTag, helper.getLevel()).orElseThrow();
-        helper.assertTrue(reloaded.absorber() == -1, "an absorption in progress is not saved");
+        helper.assertTrue(reloaded.absorber() == -1 && reloaded.absorbStart() == c.absorbStart(),
+                "fracture time survives reload and the recipient resolves on tick");
         helper.assertTrue(reloaded.age() >= 0 && reloaded.claimant().isPresent(), "age and claim are saved");
         remove(helper, player, back);
         helper.succeed();

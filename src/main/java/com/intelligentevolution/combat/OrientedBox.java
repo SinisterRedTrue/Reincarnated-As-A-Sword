@@ -27,6 +27,29 @@ public record OrientedBox(Vec3 centre, Vec3 axisX, Vec3 axisY, Vec3 axisZ, doubl
         return true;
     }
 
+    /** Separating axes for two finite blade volumes, including crossed blade edges. */
+    public boolean intersects(OrientedBox other) {
+        Vec3[] a = {axisX, axisY, axisZ}, b = {other.axisX, other.axisY, other.axisZ};
+        Vec3 d = other.centre.subtract(centre);
+        for (Vec3 axis : a) if (separates(other, d, axis)) return false;
+        for (Vec3 axis : b) if (separates(other, d, axis)) return false;
+        for (Vec3 av : a) {
+            for (Vec3 bv : b) {
+                Vec3 axis = av.cross(bv);
+                if (axis.lengthSqr() > 1.0e-10 && separates(other, d, axis)) return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean separates(OrientedBox other, Vec3 d, Vec3 axis) {
+        return Math.abs(d.dot(axis)) > projectionRadius(axis) + other.projectionRadius(axis);
+    }
+
+    private double projectionRadius(Vec3 axis) {
+        return Math.abs(axis.dot(axisX)) * halfX + Math.abs(axis.dot(axisY)) * halfY + Math.abs(axis.dot(axisZ)) * halfZ;
+    }
+
     private static boolean separated(Vec3 axis, Vec3 d, Vec3[] a, double[] ah, double[] bh) {
         double ra = ah[0] * Math.abs(a[0].dot(axis)) + ah[1] * Math.abs(a[1].dot(axis)) + ah[2] * Math.abs(a[2].dot(axis));
         double rb = bh[0] * Math.abs(axis.x) + bh[1] * Math.abs(axis.y) + bh[2] * Math.abs(axis.z);

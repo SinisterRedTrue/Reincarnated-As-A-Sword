@@ -59,8 +59,26 @@ public final class VfxLibrary {
         FACTORIES.put(VfxIds.THUNDER_DISCHARGE, AbilityVfx::thunderDischarge);
         FACTORIES.put(VfxIds.THUNDER_AFTERIMAGE, AbilityVfx::thunderAfterimage);
         FACTORIES.put(VfxIds.CRYSTAL, CrystalVfx::preview);
+        FACTORIES.put(VfxIds.CRYSTAL_CONTACT, CrystalVfx::contact);
         FACTORIES.put(VfxIds.CRYSTAL_ABSORBED, CrystalVfx::absorbed);
         FACTORIES.put(VfxIds.EVOLUTION, EvolutionVfx::evolution);
+        FACTORIES.put(VfxIds.RESONANCE_STEP, ResonanceVfx::step);
+        FACTORIES.put(VfxIds.RESONANCE_PULSE, ResonanceVfx::pulse);
+        FACTORIES.put(VfxIds.RESONANCE_RUSH, ResonanceVfx::rush);
+        FACTORIES.put(VfxIds.RESONANCE_HANDOFF, ResonanceVfx::handoff);
+        FACTORIES.put(VfxIds.RESONANCE_OVERDRIVE, ResonanceVfx::overdrive);
+        FACTORIES.put(VfxIds.RESONANCE_COUNTER, ResonanceVfx::counter);
+        FACTORIES.put(VfxIds.RESONANCE_CLASH, ResonanceVfx::clash);
+        FACTORIES.put(VfxIds.RESONANCE_REINFORCE, ResonanceVfx::reinforce);
+        FACTORIES.put(VfxIds.RESONANCE_PARRY, ResonanceVfx::parry);
+        FACTORIES.put(VfxIds.RESONANCE_WARD, ResonanceVfx::ward);
+        FACTORIES.put(VfxIds.INFERNAL_TEMPEST, CombinationVfx::tempest);
+        FACTORIES.put(VfxIds.THUNDER_SEVERANCE, CombinationVfx::severance);
+        FACTORIES.put(VfxIds.PLASMA_EDGE, CombinationVfx::plasma);
+        FACTORIES.put(VfxIds.PLASMA_DISCHARGE, CombinationVfx::plasmaContact);
+        FACTORIES.put(VfxIds.COMBO_WINDUP, CombinationVfx::windup);
+        FACTORIES.put(VfxIds.TEMPEST_CONTACT, CombinationVfx::tempestContact);
+        FACTORIES.put(VfxIds.SEVERANCE_CONTACT, CombinationVfx::severanceContact);
     }
 
     public static void play(VfxEventPayload p) {

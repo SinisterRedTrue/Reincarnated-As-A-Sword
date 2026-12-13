@@ -1,0 +1,82 @@
+{
+  "phases": {
+    "anticipation": 3,
+    "windup": 4,
+    "acceleration": 3,
+    "active": 4,
+    "impact": 3,
+    "follow_through": 6,
+    "recovery": 9
+  },
+  "damage": 7,
+  "poise_damage": 3.5,
+  "impact_tier": 2,
+  "cancel_after": 17,
+  "cut_plane": 32,
+  "keyframes": [
+    {
+      "tick": 0,
+      "angle": -15,
+      "radius": 0,
+      "pitch": -70,
+      "roll": 0,
+      "ease": "in_out"
+    },
+    {
+      "tick": 3,
+      "angle": -45,
+      "radius": 0.4,
+      "pitch": -34,
+      "roll": 0,
+      "ease": "in_out"
+    },
+    {
+      "tick": 7,
+      "angle": -85,
+      "radius": 1.1,
+      "pitch": 3,
+      "roll": 18,
+      "ease": "in_out"
+    },
+    {
+      "tick": 10,
+      "angle": -65,
+      "radius": 1.2,
+      "pitch": 0,
+      "roll": 0,
+      "ease": "in_out"
+    },
+    {
+      "tick": 14,
+      "angle": 30,
+      "radius": 1.6,
+      "pitch": 0,
+      "roll": 0,
+      "ease": "linear"
+    },
+    {
+      "tick": 17,
+      "angle": 75,
+      "radius": 1.42,
+      "pitch": 8,
+      "roll": 0,
+      "ease": "in_out"
+    },
+    {
+      "tick": 23,
+      "angle": 90,
+      "radius": 0.77,
+      "pitch": -33,
+      "roll": 0,
+      "ease": "in_out"
+    },
+    {
+      "tick": 32,
+      "angle": 0,
+      "radius": 0,
+      "pitch": -70,
+      "roll": 0,
+      "ease": "in_out"
+    }
+  ]
+}

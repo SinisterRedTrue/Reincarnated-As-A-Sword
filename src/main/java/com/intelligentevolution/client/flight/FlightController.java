@@ -41,8 +41,12 @@ public final class FlightController {
     /** Dash speed applied last tick (to end fast dashes cleanly). */
     private static float lastDash;
     private static boolean boosting;
+    private static boolean exhausted;
+    private static boolean unlimitedFlight;
     private static float speedFraction;
     private static float speedFractionO;
+    private static Vec3 pendingLaunch = Vec3.ZERO;
+    private static int launchWait;
 
     public static void registerGameEvents(IEventBus gameBus) {
         gameBus.addListener(FlightController::onTickPre);
@@ -59,8 +63,22 @@ public final class FlightController {
         return boosting;
     }
 
+    public static boolean exhausted() {
+        return exhausted;
+    }
+
+    public static void syncEndurance(boolean depleted, boolean unlimited) {
+        exhausted = depleted;
+        unlimitedFlight = unlimited;
+    }
+
     public static Vec3 velocity() {
         return velocity;
+    }
+
+    public static void launch(Vec3 velocity) {
+        pendingLaunch = velocity;
+        launchWait = 12;
     }
 
     private static boolean controls(PlayerTickEvent event) {
@@ -71,7 +89,14 @@ public final class FlightController {
     private static void onTickPre(PlayerTickEvent.Pre event) {
         if (!controls(event)) return;
         LocalPlayer player = (LocalPlayer) event.getEntity();
-        if (!SwordFormService.isSword(player) || player.isPassenger() || player.isSpectator()) {
+        if (!SwordFormService.isSword(player) || player.isSpectator()) {
+            launchWait = 0;
+            reset();
+            return;
+        }
+        ClientCombat.tickLocal(player);
+        if (player.isPassenger()) {
+            if (launchWait > 0) launchWait--;
             reset();
             return;
         }
@@ -87,7 +112,10 @@ public final class FlightController {
             }
         }
 
-        ClientCombat.tickLocal(player);
+        if (launchWait > 0) {
+            velocity = pendingLaunch;
+            launchWait = 0;
+        }
         AttackStateMachine attack = ClientCombat.local();
 
         Minecraft mc = Minecraft.getInstance();
@@ -96,8 +124,9 @@ public final class FlightController {
         int left = (o.keyLeft.isDown() ? 1 : 0) - (o.keyRight.isDown() ? 1 : 0);
         int up = (o.keyJump.isDown() ? 1 : 0) - (o.keyShift.isDown() ? 1 : 0);
         boolean wantBoost = o.keySprint.isDown() && forward > 0;
-        boolean boost = wantBoost && !attack.active()
-                && ResourceRules.canBoost(SwordFormService.data(player).telekinesis(), boosting);
+        boolean glide = exhausted && !player.isCreative() && !unlimitedFlight;
+        boolean boost = wantBoost && !attack.active() && !glide && (player.isCreative() || unlimitedFlight
+                || ResourceRules.canBoost(SwordFormService.data(player).telekinesis(), boosting));
         boosting = boost;
 
         float yawRad = player.getYRot() * Mth.DEG_TO_RAD;
@@ -108,6 +137,11 @@ public final class FlightController {
 
         double cruise = IEConfig.CRUISE_SPEED.get();
         double boostSpeed = IEConfig.BOOST_SPEED.get();
+        if (com.intelligentevolution.client.ResonanceClient.overdrive()) {
+            cruise *= IEConfig.RESONANCE.driveMovement.get();
+            boostSpeed *= IEConfig.RESONANCE.driveMovement.get();
+        }
+        if (com.intelligentevolution.client.ResonanceClient.combatLocked()) wish = wish.scale(0.4);
         float dash = attack.dashSpeed();
         if (dash <= 0f && lastDash > boostSpeed && velocity.length() > cruise) {
             // A dash faster than boost (Thunder Acceleration) stops where it was aimed instead of gliding on.
@@ -120,7 +154,8 @@ public final class FlightController {
             velocity = Vec3.directionFromRotation(Mth.clamp(attack.pitch(), -60f, 60f), attack.yaw()).scale(dash);
         } else {
             if (attack.active()) wish = wish.scale(ATTACK_MOVE_SCALE); // committed to a swing: drift only
-            velocity = FlightModel.step(velocity, wish, boost, cruise, boostSpeed);
+            velocity = glide ? FlightModel.emergencyDescent(velocity, wish)
+                    : FlightModel.step(velocity, wish, boost, cruise, boostSpeed);
         }
 
         Vec3 move = velocity.scale(debugSpeedMultiplier);

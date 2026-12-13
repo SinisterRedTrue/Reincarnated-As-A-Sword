@@ -252,6 +252,11 @@ public final class SwordDevCommands {
 
     static LiteralArgumentBuilder<CommandSourceStack> debug() {
         return Commands.literal("debug")
+                .then(CombatLabCommands.partner())
+                .then(CombatLabCommands.resonance())
+                .then(CombatLabCommands.skillTree())
+                .then(CombatLabCommands.evolution())
+                .then(CombatLabCommands.impact())
                 .then(Commands.literal("hitboxes").then(Commands.argument("enabled", BoolArgumentType.bool()).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     boolean on = BoolArgumentType.getBool(c, "enabled");

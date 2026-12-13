@@ -10,78 +10,20 @@
   },
   "damage": 9,
   "poise_damage": 14,
-  "knockback": 1.0,
+  "knockback": 1,
   "lift": 0.12,
   "cancel_after": 17,
   "combo_window": 0,
   "impact_tier": 2,
   "keyframes": [
-    {
-      "tick": 0,
-      "angle": 0,
-      "radius": 0,
-      "height": 0,
-      "yaw": 0,
-      "pitch": -70,
-      "roll": 0,
-      "ease": "linear"
-    },
-    {
-      "tick": 2,
-      "radius": 0.1,
-      "height": 0.1,
-      "pitch": -10,
-      "ease": "out"
-    },
-    {
-      "tick": 7,
-      "radius": -0.45,
-      "height": 0.1,
-      "pitch": 0,
-      "roll": 45,
-      "ease": "in_out"
-    },
-    {
-      "tick": 8,
-      "radius": 0.6,
-      "height": 0.05,
-      "pitch": 0,
-      "roll": 90,
-      "ease": "in"
-    },
-    {
-      "tick": 11,
-      "radius": 2.3,
-      "height": 0.0,
-      "pitch": 0,
-      "roll": 120,
-      "ease": "back_out"
-    },
-    {
-      "tick": 13,
-      "radius": 2.4,
-      "height": 0.0,
-      "pitch": 0,
-      "roll": 130,
-      "ease": "linear"
-    },
-    {
-      "tick": 15,
-      "radius": 1.6,
-      "height": 0.0,
-      "pitch": -10,
-      "roll": 120,
-      "ease": "out"
-    },
-    {
-      "tick": 21,
-      "angle": 0,
-      "radius": 0,
-      "height": 0,
-      "yaw": 0,
-      "pitch": -70,
-      "roll": 0,
-      "ease": "in_out"
-    }
+    {"tick": 0, "pitch": -70},
+    {"tick": 2, "radius": -0.08, "height": -0.03, "pitch": -38, "roll": -18, "ease": "out"},
+    {"tick": 7, "radius": -0.52, "height": 0.07, "pitch": -5, "roll": -10, "ease": "in_out"},
+    {"tick": 8, "radius": 0.4, "roll": -7, "ease": "in"},
+    {"tick": 9, "radius": 1.17, "roll": -7},
+    {"tick": 11, "radius": 2.21, "roll": -7, "ease": "out"},
+    {"tick": 13, "radius": 2.42, "roll": -7, "ease": "out"},
+    {"tick": 15, "radius": 1.56, "pitch": -13, "roll": -10, "ease": "in_out"},
+    {"tick": 21, "pitch": -70, "ease": "in_out"}
   ]
 }

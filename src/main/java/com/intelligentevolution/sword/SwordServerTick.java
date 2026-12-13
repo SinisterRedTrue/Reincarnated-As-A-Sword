@@ -15,6 +15,7 @@ public final class SwordServerTick {
 
     private static void onPlayerTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        com.intelligentevolution.resonance.ResonanceService.tick(player);
         FlightGuard.check(player);
         SwordCombat.tick(player);
         com.intelligentevolution.skill.AbilityService.tick(player);

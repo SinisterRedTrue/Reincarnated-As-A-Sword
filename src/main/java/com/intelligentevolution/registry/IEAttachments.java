@@ -33,6 +33,19 @@ public final class IEAttachments {
                     .sync((holder, to) -> canReceive(to), SwordForm.STREAM_CODEC)
                     .build());
 
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> WIELDER =
+            ATTACHMENT_TYPES.register("wielder", () -> AttachmentType.builder(() -> Boolean.FALSE)
+                    .serialize(com.mojang.serialization.Codec.BOOL).copyOnDeath().build());
+
+    /** Recovery record for a Creative development session interrupted by a server shutdown or crash. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<net.minecraft.nbt.CompoundTag>> LAB_BACKUP =
+            ATTACHMENT_TYPES.register("lab_backup", () -> AttachmentType.builder(() -> new net.minecraft.nbt.CompoundTag())
+                    .serialize(net.minecraft.nbt.CompoundTag.CODEC).copyOnDeath().build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<com.intelligentevolution.resonance.ResonanceService.State>> RESONANCE =
+            ATTACHMENT_TYPES.register("resonance", () ->
+                    AttachmentType.builder(com.intelligentevolution.resonance.ResonanceService.State::new).build());
+
     /** Private progression: synced to the owning player only. */
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<SwordData>> SWORD_DATA =
             ATTACHMENT_TYPES.register("sword_data", () -> AttachmentType.builder(() -> new SwordData())

@@ -8,17 +8,14 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.UUID;
 
 /**
  * World-wide record of absorbed crystal UUIDs (saved with the overworld). A crystal whose UUID is here is removed as
  * it joins a level, so a chunk saved before the absorption (crash, chunk reload, copied region) cannot bring it back.
- * Keeps the newest {@link #CAPACITY} entries.
  */
 public final class CrystalLedger extends SavedData {
     public static final String NAME = "intelligent_evolution_crystals";
-    static final int CAPACITY = 20000;
     private final LinkedHashMap<UUID, Long> consumed = new LinkedHashMap<>();
 
     public static CrystalLedger get(MinecraftServer server) {
@@ -56,10 +53,6 @@ public final class CrystalLedger extends SavedData {
     public boolean consume(UUID id, long gameTime) {
         if (consumed.containsKey(id)) return false;
         consumed.put(id, gameTime);
-        while (consumed.size() > CAPACITY) {
-            UUID oldest = consumed.keySet().iterator().next();
-            consumed.remove(oldest);
-        }
         setDirty();
         return true;
     }

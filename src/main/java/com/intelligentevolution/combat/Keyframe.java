@@ -8,8 +8,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  * <ul>
  *   <li>{@code angle}, {@code radius}, {@code height}: where the sword's centre is, in polar form around the
  *       sword's resting centre (angle in degrees, positive to the right of the attack direction).</li>
- *   <li>{@code yaw}, {@code pitch}, {@code roll}: where the blade tip points (yaw positive right, pitch positive
- *       up) and the roll about the blade axis.</li>
+ *   <li>{@code yaw}, {@code pitch}, {@code roll}: blade adjustments. An edge-led cut adds the radial angle to yaw.
+ *       Positive yaw turns right, positive pitch lifts the tip, and roll turns around the blade axis.</li>
  * </ul>
  * The hover pose is (0, 0, 0, yaw 0, pitch -70, roll 0).
  */

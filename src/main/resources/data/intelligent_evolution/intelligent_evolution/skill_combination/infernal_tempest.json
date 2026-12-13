@@ -1,0 +1,17 @@
+{
+  "skills": [
+    "intelligent_evolution:air_slash",
+    "intelligent_evolution:flame_blade"
+  ],
+  "behavior": "tempest",
+  "window": 12,
+  "cooldown": 145,
+  "mana": 34,
+  "telekinesis": 6,
+  "damage": 9.5,
+  "duration": 28,
+  "speed": 0.72,
+  "range": 14,
+  "pierce": 4,
+  "color": 16751170
+}

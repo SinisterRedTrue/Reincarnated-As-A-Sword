@@ -76,6 +76,8 @@ public final class EvolutionService {
             Vec3 core = AbilityService.swordCentre(player);
             int color = STAGE_COLOR[Math.min(next.stage(), STAGE_COLOR.length - 1)];
             VfxEvents.broadcast(level, VfxIds.EVOLUTION, core, new Vec3(0, 1, 0), 1f, color, player, next.stage(), 0f, 0f);
+            com.intelligentevolution.combat.SwordCombat.confirmCue(player, player, core, new Vec3(0, 1, 0),
+                    com.intelligentevolution.network.HitConfirmedPayload.EVOLUTION);
             level.playSound(null, core.x, core.y, core.z, SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1f, 1.3f);
             level.playSound(null, core.x, core.y, core.z, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 0.7f);
             level.playSound(null, core.x, core.y, core.z, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 0.8f);

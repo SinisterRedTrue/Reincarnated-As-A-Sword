@@ -4,6 +4,7 @@ import com.intelligentevolution.IntelligentEvolution;
 import com.intelligentevolution.combat.AttackDefinition;
 import com.intelligentevolution.combat.AttackKind;
 import com.intelligentevolution.combat.AttackStateMachine;
+import com.intelligentevolution.combat.BladePose;
 import com.intelligentevolution.combat.IEAttacks;
 import com.intelligentevolution.combat.OrientedBox;
 import com.intelligentevolution.combat.Poise;
@@ -59,6 +60,32 @@ public final class CombatGameTests {
         helper.assertTrue(IEAttacks.get(access, IEAttacks.SLASH_LEFT).next().orElseThrow().equals(IEAttacks.SLASH_OVERHEAD), "left → overhead");
         helper.assertTrue(IEAttacks.get(access, IEAttacks.SLASH_OVERHEAD).next().isEmpty(), "overhead ends the chain");
         helper.assertTrue(IEAttacks.get(access, IEAttacks.LUNGE).telekinesisCost() > 0, "the lunge costs telekinesis");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void edgeAlignmentAcrossTheNewCuts(GameTestHelper helper) {
+        RegistryAccess access = helper.getLevel().registryAccess();
+        for (ResourceLocation id : List.of(IEAttacks.SLASH_RIGHT, IEAttacks.SLASH_LEFT, IEAttacks.RISING,
+                IEAttacks.SLASH_OVERHEAD, IEAttacks.SPIN)) {
+            AttackDefinition attack = IEAttacks.get(access, id);
+            float start = attack.phases().hitStart();
+            float end = attack.phases().hitEnd();
+            for (float tick = start + 0.3f; tick < end - 0.2f; tick += 0.4f) {
+                BladePose blade = BladePose.of(attack, tick, 0, 0);
+                Vec3 velocity = BladePose.of(attack, tick + 0.10f, 0, 0).point(Vec3.ZERO, BladePose.TIP_Z)
+                        .subtract(BladePose.of(attack, tick - 0.10f, 0, 0).point(Vec3.ZERO, BladePose.TIP_Z)).normalize();
+                Vec3 edge = blade.hitbox(Vec3.ZERO).axisX().scale(Math.signum(BladePose.leadingEdge(attack)));
+                helper.assertTrue(velocity.dot(edge) > 0.86, id + " leads with its cutting edge at tick " + tick);
+                if (id.equals(IEAttacks.SLASH_RIGHT) || id.equals(IEAttacks.SLASH_LEFT))
+                    helper.assertTrue(Math.abs(velocity.y) < 0.001, id + " travels on a horizontal plane");
+            }
+            double change = BladePose.of(attack, end, 0, 0).offset().y - BladePose.of(attack, start, 0, 0).offset().y;
+            if (id.equals(IEAttacks.RISING)) helper.assertTrue(change > 1, "rising slash climbs");
+            if (id.equals(IEAttacks.SLASH_OVERHEAD)) helper.assertTrue(change < -1, "descending slash drops");
+            if (id.equals(IEAttacks.SPIN))
+                helper.assertTrue(attack.sample(end).angle() - attack.sample(start).angle() >= 360, "a full powered rotation");
+        }
         helper.succeed();
     }
 

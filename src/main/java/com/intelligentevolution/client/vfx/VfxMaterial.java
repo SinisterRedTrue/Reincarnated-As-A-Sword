@@ -24,6 +24,7 @@ public enum VfxMaterial {
     DECAL("decal", Blend.TRANSLUCENT, false),
     WIND_BODY("wind_body", Blend.TRANSLUCENT, false),
     DISSOLVE("dissolve", Blend.TRANSLUCENT, false),
+    CRYSTAL_SHELL("crystal_shell", Blend.TRANSLUCENT, false),
     SPRITE_ALPHA("sprite", Blend.TRANSLUCENT, true),
     ENERGY_CORE("energy_core", Blend.ADDITIVE, false),
     FLAME("flame", Blend.ADDITIVE, false),

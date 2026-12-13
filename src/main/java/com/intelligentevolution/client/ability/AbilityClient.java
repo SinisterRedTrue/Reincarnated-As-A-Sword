@@ -6,6 +6,7 @@ import com.intelligentevolution.client.vfx.VfxEffect;
 import com.intelligentevolution.client.vfx.VfxLibrary;
 import com.intelligentevolution.client.vfx.VfxManager;
 import com.intelligentevolution.network.UseAbilityPayload;
+import com.intelligentevolution.network.ComboStatePayload;
 import com.intelligentevolution.network.VfxEventPayload;
 import com.intelligentevolution.registry.IEAttachments;
 import com.intelligentevolution.skill.AbilityVisuals;
@@ -43,6 +44,8 @@ public final class AbilityClient {
     private static final List<Dash> DASHES = new ArrayList<>();
     /** Ability uses sent since launch (capture checks). */
     public static int usesSent;
+    private static ComboStatePayload combo;
+    private static long comboUntil;
 
     public static void registerGameEvents(IEventBus bus) {
         bus.addListener(AbilityClient::onTickPre);
@@ -65,13 +68,14 @@ public final class AbilityClient {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
         float[] aim = LockOn.aim(player);
-        PacketDistributor.sendToServer(new UseAbilityPayload(slot, aim[0], aim[1]));
+        PacketDistributor.sendToServer(new UseAbilityPayload(slot, aim[0], aim[1], net.minecraft.client.gui.screens.Screen.hasAltDown()));
         usesSent++;
     }
 
     private static void onTickPost(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
+            combo = null;
             AURAS.clear();
             DASHES.clear();
             BladeFrames.clear();
@@ -125,6 +129,42 @@ public final class AbilityClient {
         if (VfxIds.THUNDER_DASH.equals(payload.id()) && payload.ownerId() >= 0) {
             DASHES.add(new Dash(payload.ownerId(), Math.max(1, Math.round(payload.a())), new int[]{0}));
         }
+        if (VfxIds.PLASMA_DISCHARGE.equals(payload.id())) {
+            for (VfxEffect fx : VfxManager.live())
+                if (fx.id.equals(VfxIds.PLASMA_EDGE) && fx.owner == payload.ownerId()) fx.stop();
+        }
+    }
+
+    public static void updateCombo(ComboStatePayload state) {
+        Minecraft mc = Minecraft.getInstance();
+        combo = state.ticks() > 0 ? state : null;
+        comboUntil = mc.level == null ? 0 : mc.level.getGameTime() + state.ticks();
+    }
+
+    public static net.minecraft.network.chat.Component comboHud(LocalPlayer player) {
+        if (combo != null && comboUntil > player.level().getGameTime()) {
+            var id = combo.id();
+            var name = net.minecraft.network.chat.Component.translatable((combo.armed() ? "combo." : "skill.")
+                    + id.getNamespace() + "." + id.getPath());
+            return net.minecraft.network.chat.Component.translatable(combo.armed()
+                    ? "hud.intelligent_evolution.combo_active" : "hud.intelligent_evolution.combo_primed",
+                    name, String.format(java.util.Locale.ROOT, "%.1f", (comboUntil - player.level().getGameTime()) / 20f));
+        }
+        if (!SwordFormService.isSword(player)) return null;
+        var data = SwordFormService.data(player);
+        long now = player.level().getGameTime();
+        if (data.isOnCooldown(com.intelligentevolution.skill.ComboService.SHARED_COOLDOWN, now)) return null;
+        for (var option : com.intelligentevolution.skill.ComboService.recipes(player.registryAccess())) {
+            var recipe = option.getValue();
+            if (data.mana() < recipe.mana() || data.telekinesis() < recipe.telekinesis()) continue;
+            int matched = 0;
+            for (int i = 0; i < com.intelligentevolution.sword.SwordData.EQUIP_SLOTS; i++) {
+                var skill = data.equipped(i);
+                if (skill != null && recipe.skills().contains(skill) && data.knows(skill) && !data.isOnCooldown(skill, now)) matched++;
+            }
+            if (matched == 2) return net.minecraft.network.chat.Component.translatable("hud.intelligent_evolution.combo_ready");
+        }
+        return null;
     }
 
     /** Is {@code player}'s sword burning (Flame Blade)? */

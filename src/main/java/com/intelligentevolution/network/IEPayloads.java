@@ -15,11 +15,20 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * validates everything else. Server → client ones are sent through {@link IENet}.
  */
 public final class IEPayloads {
-    /** Bumped in P11 (dev animation payloads removed) and for evolution (skill tree action payload). */
-    public static final String PROTOCOL = "3";
+    public static final String PROTOCOL = "5";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL);
+        registrar.playToServer(com.intelligentevolution.resonance.ResonanceInput.TYPE,
+                com.intelligentevolution.resonance.ResonanceInput.STREAM_CODEC, (payload, ctx) -> {
+                    if (ctx.player() instanceof ServerPlayer player)
+                        com.intelligentevolution.resonance.ResonanceService.input(player, payload);
+                });
+        registrar.playToClient(com.intelligentevolution.resonance.ResonanceStatus.TYPE,
+                com.intelligentevolution.resonance.ResonanceStatus.STREAM_CODEC,
+                (payload, ctx) -> com.intelligentevolution.client.ResonanceClient.receive(payload));
+        registrar.playToClient(LaunchImpulsePayload.TYPE, LaunchImpulsePayload.STREAM_CODEC,
+                (payload, ctx) -> com.intelligentevolution.client.flight.FlightController.launch(payload.velocity()));
 
         // ---------------------------------------------------------------- client → server (intent)
         registrar.playToServer(AttackInputPayload.TYPE, AttackInputPayload.STREAM_CODEC, (payload, ctx) -> {
@@ -27,14 +36,10 @@ public final class IEPayloads {
                 SwordCombat.onInput(player, payload.kind(), payload.yaw(), payload.pitch());
             }
         });
-        registrar.playToServer(CrystalAbsorbPayload.TYPE, CrystalAbsorbPayload.STREAM_CODEC, (payload, ctx) -> {
-            if (ctx.player() instanceof ServerPlayer player && (!payload.start() || IENet.allowInput(player, IENet.Input.CRYSTAL))) {
-                com.intelligentevolution.crystal.CrystalService.request(player, payload.entityId(), payload.start());
-            }
-        });
         registrar.playToServer(UseAbilityPayload.TYPE, UseAbilityPayload.STREAM_CODEC, (payload, ctx) -> {
             if (ctx.player() instanceof ServerPlayer player && IENet.allowInput(player, IENet.Input.ABILITY)) {
-                com.intelligentevolution.skill.AbilityService.use(player, payload.slot(), payload.yaw(), payload.pitch());
+                if (payload.combo()) com.intelligentevolution.skill.AbilityService.useCombo(player, payload.slot(), payload.yaw(), payload.pitch());
+                else com.intelligentevolution.skill.AbilityService.use(player, payload.slot(), payload.yaw(), payload.pitch());
             }
         });
 
@@ -57,6 +62,12 @@ public final class IEPayloads {
         toClient(registrar, VfxDebugPayload.TYPE, VfxDebugPayload.STREAM_CODEC, (p, ctx) -> ClientPayloadHandler.handleVfxDebug(p));
         toClient(registrar, HitConfirmedPayload.TYPE, HitConfirmedPayload.STREAM_CODEC, (p, ctx) -> ClientPayloadHandler.handleHit(p));
         toClient(registrar, FxDebugPayload.TYPE, FxDebugPayload.STREAM_CODEC, (p, ctx) -> ClientPayloadHandler.handleFxDebug(p));
+        toClient(registrar, WielderAnimationPayload.TYPE, WielderAnimationPayload.STREAM_CODEC,
+                (p, ctx) -> ClientPayloadHandler.handleWielderAnimation(p));
+        toClient(registrar, ComboStatePayload.TYPE, ComboStatePayload.STREAM_CODEC,
+                (p, ctx) -> com.intelligentevolution.client.ability.AbilityClient.updateCombo(p));
+        toClient(registrar, ImpactPreviewPayload.TYPE, ImpactPreviewPayload.STREAM_CODEC,
+                (p, ctx) -> com.intelligentevolution.client.fx.HitFeedback.preview(p));
     }
 
     private static <T extends CustomPacketPayload> void toClient(PayloadRegistrar registrar, CustomPacketPayload.Type<T> type,

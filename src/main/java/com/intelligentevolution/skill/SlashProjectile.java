@@ -28,7 +28,7 @@ import java.util.Set;
  * place. Hits test {@link AbilityGeometry#crescentBoxes} against living entities each tick.
  */
 public final class SlashProjectile {
-    public enum Kind { WIND, FIRE }
+    public enum Kind { WIND, FIRE, RESONANT, TEMPEST, SEVERANCE }
 
     final ServerPlayer owner;
     final Kind kind;
@@ -71,7 +71,14 @@ public final class SlashProjectile {
 
     /** Tells nearby clients to draw it. */
     void announce(ServerLevel level) {
-        VfxEvents.broadcast(level, kind == Kind.FIRE ? VfxIds.FLAME_CRESCENT : VfxIds.AIR_SLASH, origin, dir, scale, -1, owner,
+        var visual = switch (kind) {
+            case WIND -> VfxIds.AIR_SLASH;
+            case FIRE -> VfxIds.FLAME_CRESCENT;
+            case RESONANT -> VfxIds.RESONANCE_COUNTER;
+            case TEMPEST -> VfxIds.INFERNAL_TEMPEST;
+            case SEVERANCE -> VfxIds.THUNDER_SEVERANCE;
+        };
+        VfxEvents.broadcast(level, visual, origin, dir, scale, -1, owner,
                 roll, (float) maxDistance, speed);
     }
 
@@ -97,12 +104,14 @@ public final class SlashProjectile {
         double step = Math.min(speed, maxDistance - travelled);
         travelled += step;
         Vec3 apex = apex();
-        List<OrientedBox> boxes = AbilityGeometry.crescentBoxes(apex, dir, roll, scale, step);
+        float spin = kind == Kind.TEMPEST ? roll + (float) (travelled / speed) * 11f : roll;
+        float size = kind == Kind.TEMPEST ? scale * (1f + 0.36f * (float) (travelled / Math.max(0.01, maxDistance))) : scale;
+        List<OrientedBox> boxes = AbilityGeometry.crescentBoxes(apex, dir, spin, size, step);
         AABB broad = boxes.get(0).bounds();
         for (OrientedBox b : boxes) broad = broad.minmax(b.bounds());
         for (Entity e : level.getEntities(owner, broad.inflate(0.25), SlashProjectile::targetable)) {
             if (pierceLeft <= 0) break;
-            if (hit.contains(e.getId()) || owner.isAlliedTo(e)) continue;
+            if (hit.contains(e.getId()) || owner.isAlliedTo(e) || com.intelligentevolution.resonance.ResonanceService.bonded(owner, e)) continue;
             for (OrientedBox box : boxes) {
                 if (box.intersects(e.getBoundingBox())) {
                     strike(level, (LivingEntity) e);
@@ -134,6 +143,13 @@ public final class SlashProjectile {
         pierceLeft--;
         if (burnSeconds > 0) target.igniteForSeconds(burnSeconds);
         Vec3 at = target.getBoundingBox().getCenter();
+        if (kind == Kind.TEMPEST || kind == Kind.SEVERANCE) {
+            VfxEvents.broadcast(level, kind == Kind.TEMPEST ? VfxIds.TEMPEST_CONTACT : VfxIds.SEVERANCE_CONTACT,
+                    at, dir, 0.85f, spec.sparkColor(), owner);
+            return;
+        }
+        if (kind == Kind.RESONANT)
+            VfxEvents.broadcast(level, VfxIds.RESONANCE_CLASH, at, dir, 1f, 0x60D7FF, owner);
         VfxEvents.broadcast(level, kind == Kind.FIRE ? VfxIds.FLAME_BURST : VfxIds.AIR_SLASH_HIT, at, dir,
                 kind == Kind.FIRE ? 0.45f : 0.6f, -1, owner, 0f, 0f, 0f);
     }
